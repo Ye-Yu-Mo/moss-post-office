@@ -4217,6 +4217,29 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       rate: Math.max(1, numberOr(raw.rate, 1)),
       log: Array.isArray(raw.log) ? raw.log.filter((line) => typeof line === "string").slice(0, 8) : [],
       options: Array.isArray(raw.options) ? raw.options.filter((option) => option && option.kind).slice(0, 3) : [],
+      route: Array.isArray(raw.route)
+        ? raw.route
+            .slice(0, 6)
+            .map((entry, index) => ({
+              stage: index + 1,
+              options: Array.isArray(entry && entry.options)
+                ? entry.options.filter((option) => option && option.kind).slice(0, 3)
+                : []
+            }))
+            .filter((entry) => entry.options.length)
+        : [],
+      path: Array.isArray(raw.path)
+        ? raw.path
+            .filter((step) => step && Number.isFinite(step.stage))
+            .slice(0, 6)
+            .map((step) => ({
+              stage: Math.max(1, Math.min(6, Math.floor(step.stage))),
+              index: Math.max(0, Math.min(2, Math.floor(numberOr(step.index)))),
+              kind: typeof step.kind === "string" ? step.kind.slice(0, 12) : "",
+              tag: typeof step.tag === "string" ? step.tag.slice(0, 16) : "",
+              title: typeof step.title === "string" ? step.title.slice(0, 40) : ""
+            }))
+        : [],
       current: raw.current && typeof raw.current === "object" ? raw.current : null,
       battle: raw.battle && typeof raw.battle === "object"
         ? {
@@ -4250,10 +4273,10 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     };
     if (!exp.result && exp.letters <= 0) exp.letters = 1;
     if (!exp.result && !exp.options.length && !exp.current) {
-      exp.options = expeditionOptions(exp.stage);
-    }
-    if (!exp.result && exp.current && (exp.current.kind === "hazard" || exp.current.kind === "boss" || exp.current.kind === "elite") && !exp.hand.length) {
-      /* hand is drawn lazily in markup */
+      const routeStage = exp.route[exp.stage - 1];
+      exp.options = routeStage && routeStage.options.length
+        ? routeStage.options
+        : expeditionOptions(exp.stage);
     }
     return exp;
   }
@@ -4366,6 +4389,8 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       rate: Math.max(1, baseRate()),
       log: ["你背起邮袋，走出苔藓镇。"],
       options: [],
+      route: [],
+      path: [],
       current: null,
       battle: null,
       result: null,
@@ -4391,7 +4416,14 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     if (chosenPrep.includes("wax")) expeditionLog("蜡封多封了一道。");
     if (chosenPrep.includes("cloth")) expeditionLog("邮袋加固过，干粮多带了 2 份。");
     exp.deck = expeditionShuffle(startingDeck);
-    exp.options = expeditionOptions(1);
+    // Pre-build the whole route so the map can show every fork without
+    // dumping any extra text on the player.
+    exp.route = [1, 2, 3, 4, 5, 6].map((stage) => ({
+      stage,
+      options: expeditionOptions(stage)
+    }));
+    exp.path = [];
+    exp.options = exp.route[0].options;
     expConfirmAbandon = false;
     saveGame();
     return true;
@@ -4609,6 +4641,15 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     return { rain: "雨天", road: "道路", night: "夜路", wind: "逆风" }[option.tag] || "路况";
   }
 
+  function expeditionOptionGlyph(option) {
+    if (option.kind === "boss") return "终";
+    if (option.kind === "elite") return "精";
+    if (option.kind === "camp") return "营";
+    if (option.kind === "trade") return "集";
+    if (option.kind === "event") return "遇";
+    return { rain: "雨", road: "路", night: "夜", wind: "风" }[option.tag] || "雾";
+  }
+
   function expeditionEntryMarkup() {
     const unlocked = expeditionUnlocked();
     const exp = state.expedition;
@@ -4796,6 +4837,31 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       };
     });
 
+    const route = Array.isArray(exp.route) && exp.route.length
+      ? exp.route.map((entry) => ({
+          stage: entry.stage,
+          active: entry.stage === exp.stage,
+          done: entry.stage < exp.stage,
+          nodes: entry.options.map((option, index) => {
+            const chosen = (exp.path || []).some(
+              (step) => step.stage === entry.stage && step.index === index
+            );
+            const classes = [];
+            if (chosen) classes.push("is-chosen");
+            if (entry.stage === exp.stage) classes.push("is-current");
+            if (entry.stage < exp.stage && !chosen) classes.push("is-left");
+            if (entry.stage > exp.stage) classes.push("is-future");
+            return {
+              kind: option.kind,
+              glyph: expeditionOptionGlyph(option),
+              title: option.title,
+              chosen,
+              className: classes.join(" ")
+            };
+          })
+        }))
+      : [];
+
     const options = exp.options.map((option) => {
       const travel = exp.supplies > 0 ? "干粮 -1" : "没干粮 · 丢 1 信";
       let note = "";
@@ -4896,6 +4962,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     return {
       stage: exp.stage,
       pips,
+      route,
       hearts,
       letters: exp.letters,
       supplies: exp.supplies,
@@ -5137,7 +5204,10 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       return;
     }
     exp.stage += 1;
-    exp.options = expeditionOptions(exp.stage);
+    const nextStage = exp.route[exp.stage - 1];
+    exp.options = nextStage && nextStage.options.length
+      ? nextStage.options
+      : expeditionOptions(exp.stage);
     saveGame();
     renderExpedition();
   }
@@ -5163,6 +5233,14 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     exp.options = [];
     exp.hand = [];
     exp.battle = null;
+    exp.path = Array.isArray(exp.path) ? exp.path : [];
+    exp.path.push({
+      stage: exp.stage,
+      index,
+      kind: option.kind,
+      tag: option.tag || "",
+      title: option.title
+    });
     if (option.kind === "hazard" || option.kind === "boss" || option.kind === "elite") {
       expeditionBattleStart(option);
     }

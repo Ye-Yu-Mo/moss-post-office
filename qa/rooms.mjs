@@ -271,6 +271,8 @@ async function main() {
   await page.locator(".exp-secondary").click();
   await page.waitForTimeout(900);
   check("expedition shell opens", (await page.locator(".exp-shell").count()) > 0);
+  check("expedition map shows six stages", (await page.locator(".exp-map-stage").count()) === 6);
+  check("expedition map marks the current stage", (await page.locator(".exp-map-stage.is-active").count()) === 1);
   check("expedition offers a two-way fork", (await page.locator(".exp-option").count()) === 2);
   await page.locator(".exp-option").first().click();
   await page.waitForTimeout(450);

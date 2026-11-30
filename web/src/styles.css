@@ -4695,6 +4695,95 @@ h3 {
   color: var(--moss-deep);
 }
 
+.exp-map {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 2px;
+  margin: 4px 0 6px;
+  padding: 2px 0 3px;
+}
+
+.exp-map::before {
+  content: "";
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 22px;
+  border-top: 1px dashed color-mix(in srgb, var(--line-strong) 65%, transparent);
+  z-index: 0;
+}
+
+.exp-map-stage {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.exp-map-num {
+  color: var(--muted);
+  font-family: var(--font-data);
+  font-size: 8px;
+  line-height: 1;
+}
+
+.exp-map-nodes {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.exp-map-node {
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--paper-2);
+  color: var(--muted);
+  font-size: 8.5px;
+  line-height: 1;
+}
+
+.exp-map-stage.is-active .exp-map-num {
+  color: var(--moss-deep);
+  font-weight: 700;
+}
+
+.exp-map-stage.is-active .exp-map-node {
+  border-color: color-mix(in srgb, var(--lavender) 55%, var(--line));
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--lavender) 14%, transparent);
+}
+
+.exp-map-node.is-future {
+  opacity: 0.55;
+}
+
+.exp-map-node.is-left {
+  opacity: 0.3;
+}
+
+.exp-map-node.is-chosen {
+  border-color: var(--moss);
+  background: var(--moss);
+  color: var(--paper);
+  opacity: 1;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--moss) 18%, transparent);
+}
+
+.exp-map-stage.is-active .exp-map-node.is-chosen {
+  border-color: var(--moss);
+  background: var(--moss);
+  color: var(--paper);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--moss) 22%, transparent);
+}
+
 .exp-lead {
   margin: 2px 0 7px;
   color: var(--muted);

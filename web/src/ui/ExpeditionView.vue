@@ -6,7 +6,27 @@
       <span class="exp-stat"><small>背囊</small><b>{{ snapshot.deckCount }} 张</b></span>
       <span class="exp-stat exp-loot"><small>路上的邮袋</small><b>+{{ snapshot.lootStamps }} 邮票 · +{{ snapshot.lootInk }} 墨点</b></span>
     </div>
-    <div class="exp-progress" :aria-label="`第 ${snapshot.stage} 段，共 6 段`">
+    <div v-if="snapshot.route.length" class="exp-map" role="img" :aria-label="`远行路线，第 ${snapshot.stage} 段，共 6 段`">
+      <div
+        v-for="stage in snapshot.route"
+        :key="stage.stage"
+        class="exp-map-stage"
+        :class="{ 'is-active': stage.active, 'is-done': stage.done }"
+      >
+        <span class="exp-map-num">{{ stage.stage }}</span>
+        <span class="exp-map-nodes">
+          <span
+            v-for="(node, index) in stage.nodes"
+            :key="index"
+            class="exp-map-node"
+            :class="node.className"
+            :title="node.title"
+            aria-hidden="true"
+          >{{ node.glyph }}</span>
+        </span>
+      </div>
+    </div>
+    <div v-else class="exp-progress" :aria-label="`第 ${snapshot.stage} 段，共 6 段`">
       <span
         v-for="pip in snapshot.pips"
         :key="pip.stage"
