@@ -629,6 +629,258 @@ h3 {
   }
 }
 
+/* ---------- ambient sprite-strip animations ----------
+   Five 4-frame strips painted by gpt-image-2 and stitched by
+   tools/sprite_sheet.py. Each sprite cycles its background with
+   steps() while a second animation carries it across the scene. */
+
+.scene-cat {
+  position: absolute;
+  z-index: 2;
+  bottom: 3%;
+  left: -12%;
+  width: 76px;
+  height: 76px;
+  background: url(/assets/cat-walk.webp) 0 50% / 400% 100% no-repeat;
+  filter: drop-shadow(0 6px 8px rgba(20, 32, 24, 0.26));
+  animation:
+    cat-stride 0.8s steps(4, jump-none) infinite,
+    cat-cross 27s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes cat-stride {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes cat-cross {
+  0%,
+  5% {
+    left: -12%;
+  }
+  95%,
+  100% {
+    left: 106%;
+  }
+}
+
+.scene-flit {
+  position: absolute;
+  z-index: 4;
+  left: 6%;
+  bottom: 10%;
+  width: 58px;
+  height: 58px;
+  background: url(/assets/letter-flit.webp) 0 50% / 400% 100% no-repeat;
+  filter: drop-shadow(0 4px 6px rgba(23, 35, 24, 0.24));
+  animation:
+    flit-frames 0.55s steps(4, jump-none) infinite,
+    flit-away 1.15s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes flit-frames {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes flit-away {
+  0% {
+    left: 6%;
+    bottom: 10%;
+    opacity: 0;
+    transform: scale(0.7) rotate(-6deg);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    left: 74%;
+    bottom: 68%;
+    opacity: 0;
+    transform: scale(1.05) rotate(8deg);
+  }
+}
+
+.room-strip-wrap {
+  position: relative;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.room-strip-wrap .room-strip {
+  margin-bottom: 0;
+}
+
+.strip-bike {
+  position: absolute;
+  z-index: 2;
+  bottom: 0;
+  left: -12%;
+  width: 68px;
+  height: 68px;
+  background: url(/assets/bike-rider.webp) 0 50% / 400% 100% no-repeat;
+  filter: drop-shadow(0 4px 5px rgba(20, 32, 24, 0.24));
+  animation:
+    bike-pedal 0.9s steps(4, jump-none) infinite,
+    bike-cross 21s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes bike-pedal {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes bike-cross {
+  0%,
+  4% {
+    left: -12%;
+  }
+  96%,
+  100% {
+    left: 106%;
+  }
+}
+
+.strip-plane {
+  position: absolute;
+  z-index: 2;
+  top: 6px;
+  left: -12%;
+  width: 46px;
+  height: 46px;
+  background: url(/assets/paper-plane.webp) 0 50% / 400% 100% no-repeat;
+  opacity: 0.92;
+  animation:
+    plane-glide 1s steps(4, jump-none) infinite,
+    plane-cross 33s linear infinite,
+    plane-bob 3.6s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes plane-glide {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes plane-cross {
+  0%,
+  8% {
+    left: -12%;
+  }
+  92%,
+  100% {
+    left: 104%;
+  }
+}
+
+@keyframes plane-bob {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(6px);
+  }
+}
+
+.strip-birds {
+  position: absolute;
+  z-index: 2;
+  top: 7%;
+  left: -12%;
+  width: 44px;
+  height: 44px;
+  background: url(/assets/birds-flap.webp) 0 50% / 400% 100% no-repeat;
+  animation:
+    bird-flap 0.7s steps(4, jump-none) infinite,
+    bird-cross 26s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes bird-flap {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes bird-cross {
+  0%,
+  6% {
+    left: -12%;
+  }
+  94%,
+  100% {
+    left: 106%;
+  }
+}
+
+@media (max-width: 560px) {
+  .scene-cat {
+    width: 56px;
+    height: 56px;
+  }
+  .scene-flit {
+    width: 44px;
+    height: 44px;
+  }
+  .strip-bike {
+    width: 52px;
+    height: 52px;
+  }
+  .strip-plane {
+    width: 36px;
+    height: 36px;
+  }
+  .strip-birds {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-cat,
+  .scene-flit,
+  .strip-bike,
+  .strip-plane,
+  .strip-birds {
+    animation: none;
+  }
+  .scene-cat {
+    left: 62%;
+  }
+  .strip-bike {
+    left: 58%;
+  }
+  .strip-plane {
+    left: 38%;
+  }
+  .strip-birds {
+    left: 52%;
+  }
+}
+
 .town-bot-preview {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -5403,6 +5655,21 @@ h3 {
 
 .postcard-set.is-complete .postcard-set-head b {
   color: var(--moss-deep);
+}
+
+.postcard-set-art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 15 / 8;
+  margin-bottom: 6px;
+  border-radius: 10px;
+  background-color: var(--paper-2);
+  object-fit: cover;
+  transition: filter 220ms ease;
+}
+
+.postcard-set-art.is-locked {
+  filter: grayscale(0.8) brightness(0.98) opacity(0.62);
 }
 
 .postcard-art {

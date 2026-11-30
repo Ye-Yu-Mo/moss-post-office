@@ -416,6 +416,13 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     deep_30: "/assets/medal-deep-30.webp"
   };
 
+  const POSTCARD_SET_ART = {
+    town: "/assets/set-town.webp",
+    starport: "/assets/set-starport.webp",
+    mistlake: "/assets/set-mistlake.webp",
+    rain: "/assets/set-rain.webp"
+  };
+
   const NIGHT_MEDALS = [
     { level: 5, template: "night_5", name: "守夜铜戳", edition: 100, icon: "bell", desc: "守住第 5 夜的纪念。" },
     { level: 10, template: "night_10", name: "守夜银戳", edition: 50, icon: "star", desc: "守住第 10 夜的纪念。" },
@@ -3089,6 +3096,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
         rewarded: state.postcardSetRewards.includes(set.id),
         medalText: medal ? `徽章 #${medal.serial} / ${medal.edition} · ` : "",
         medalImage: MEDAL_ART[set.id] || "",
+        art: POSTCARD_SET_ART[set.id] || "",
         bots: set.bots.map((botId, index) => {
           const bot = TOWN_BOTS.find((candidate) => candidate.id === botId);
           const entry = entries[index];
@@ -3317,7 +3325,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     unmountExpedition();
     unmountExpeditionPrep();
     roomView.routes = "panel";
-    roomEls.routesHost.innerHTML = `${routesHead("邮路柜台", "苔藓镇 · 邮路")}<img class="room-strip" src="/assets/routes-strip.webp" alt="" loading="lazy" decoding="async"><div data-dispatch-root></div>`;
+    roomEls.routesHost.innerHTML = `${routesHead("邮路柜台", "苔藓镇 · 邮路")}<div class="room-strip-wrap"><img class="room-strip" src="/assets/routes-strip.webp" alt="" loading="lazy" decoding="async"><span class="strip-bike" aria-hidden="true"></span><span class="strip-plane" aria-hidden="true"></span></div><div data-dispatch-root></div>`;
     dispatchBuilt = false;
     buildDispatchPanel();
     refreshDispatchUi();
@@ -6805,6 +6813,20 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     }
   }
 
+  // A little envelope takes off from the counter on a perfect stamp.
+  function spawnLetterFlit() {
+    if (!els.scene || prefersReducedMotion) return;
+    const flit = document.createElement("span");
+    flit.className = "scene-flit";
+    flit.setAttribute("aria-hidden", "true");
+    els.scene.appendChild(flit);
+    const cleanup = () => flit.remove();
+    flit.addEventListener("animationend", (event) => {
+      if (event.animationName === "flit-away") cleanup();
+    });
+    window.setTimeout(cleanup, 1900);
+  }
+
   function handleStampClick(forcedQuality) {
     if (!state) return;
     const now = performance.now();
@@ -6832,6 +6854,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       state.perfects = Math.min(MAX_SAFE_STATE, state.perfects);
       addInk((1 + (hasNode("busy2") ? 1 : 0)) * inkMultiplier());
       bumpOrders("perfects", 1);
+      spawnLetterFlit();
     }
 
     bumpOrders("clicks", 1);
@@ -8167,7 +8190,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     ).join("");
     return `
       <div class="town-box">
-        <img class="room-strip" src="/assets/town-strip.webp" alt="" loading="lazy" decoding="async">
+        <div class="room-strip-wrap"><img class="room-strip" src="/assets/town-strip.webp" alt="" loading="lazy" decoding="async"><span class="strip-birds" aria-hidden="true"></span></div>
         <div class="town-mascot" aria-hidden="true"></div>
         <p class="town-lead">镇口今天也有邮差路过。登录之后，可以和他们互寄明信片，每天还会收到一封 NPC 来信。</p>
         <div class="town-bot-preview" aria-label="镇上的八位邮差">${faces}</div>
@@ -8181,7 +8204,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
   function townLoadingMarkup() {
     return `
       <div class="town-box">
-        <img class="room-strip" src="/assets/town-strip.webp" alt="" loading="lazy" decoding="async">
+        <div class="room-strip-wrap"><img class="room-strip" src="/assets/town-strip.webp" alt="" loading="lazy" decoding="async"><span class="strip-birds" aria-hidden="true"></span></div>
         <div class="town-mascot" aria-hidden="true"></div>
         <div class="town-loading" role="status" aria-live="polite">正在打开镇口…</div>
       </div>`;

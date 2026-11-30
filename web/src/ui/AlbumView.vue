@@ -39,6 +39,14 @@
       </div>
       <p class="tree-note">四套明信片，每套 2 位邮差。集齐一套 +1 墨点 +1 材料；8 张全收集再留 1 枚月光邮戳。</p>
       <div v-for="set in snapshot.postcardSets" :key="set.id" class="postcard-set" :class="{ 'is-complete': set.complete }">
+        <img
+          class="postcard-set-art"
+          :class="{ 'is-locked': !set.complete }"
+          :src="set.art"
+          alt=""
+          loading="lazy"
+          decoding="async"
+        >
         <div class="postcard-set-head">
           <img v-if="set.medalImage" class="set-medal" :src="set.medalImage" alt="">
           <b>{{ set.name }}</b>

@@ -89,6 +89,18 @@ async function main() {
   const stampAfter = Number((await page.innerText("#stampCount")).replace(/,/g, ""));
   check("stamp click works", stampAfter > stampBefore, `${stampBefore} -> ${stampAfter}`);
 
+  const catAnim = await page.evaluate(() => {
+    const el = document.querySelector(".scene-cat");
+    return el ? getComputedStyle(el).animationName : "";
+  });
+  check("hall cat strides across the scene", catAnim.includes("cat-stride") && catAnim.includes("cat-cross"), catAnim);
+
+  await page.evaluate(() => window.__moss.stamp("perfect"));
+  await page.waitForTimeout(150);
+  check("perfect stamp launches an envelope", (await page.locator(".scene-flit").count()) === 1);
+  await page.waitForTimeout(1700);
+  check("flying envelope cleans itself up", (await page.locator(".scene-flit").count()) === 0);
+
   for (const [tab, marker] of [
     ["orders", "柜台"],
     ["upgrades", "邮戳"],
@@ -124,6 +136,7 @@ async function main() {
     (await room("town").innerText()).includes("登录后就能寄出第一张明信片") &&
       (await room("town").locator(".town-bot-card").count()) === 8
   );
+  check("town strip has a crossing swallow", (await room("town").locator(".strip-birds").count()) === 1);
 
   const transition = await page.evaluate(() => {
     const visible = document.querySelector("section.room:not([hidden])");
@@ -212,6 +225,19 @@ async function main() {
   await page.waitForTimeout(500);
   check("routes room opens", await room("routes").isVisible());
   check("routes list renders", (await room("routes").locator(".route-card").count()) > 0);
+  const stripAnim = await page.evaluate(() => {
+    const bike = document.querySelector(".strip-bike");
+    const plane = document.querySelector(".strip-plane");
+    return {
+      bike: bike ? getComputedStyle(bike).animationName : "",
+      plane: plane ? getComputedStyle(plane).animationName : ""
+    };
+  });
+  check(
+    "routes strip animates rider and plane",
+    stripAnim.bike.includes("bike-pedal") && stripAnim.plane.includes("plane-glide"),
+    JSON.stringify(stripAnim)
+  );
 
   const routeButton = page.locator(".route-btn:not(:disabled)").first();
   if (await routeButton.count()) {
