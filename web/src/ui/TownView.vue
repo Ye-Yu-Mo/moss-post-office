@@ -117,14 +117,12 @@
         >
           <div class="town-player-copy">
             <div class="town-player-name">
-              <img
+              <span
                 v-if="botAvatar(player.id)"
-                class="town-avatar-img"
-                :src="botAvatar(player.id)"
-                alt=""
-                loading="lazy"
-                decoding="async"
-              >
+                class="town-avatar-img town-avatar-blink"
+                :style="{ backgroundImage: `url(${botBlink(player.id)})` }"
+                aria-hidden="true"
+              ></span>
               <span v-else v-html="avatar(player.name)"></span>
               <b>{{ player.name }}</b>
               <span v-if="player.kind === 'bot'" class="town-npc">NPC</span>
@@ -190,6 +188,9 @@ function avatar(name) {
 }
 function botAvatar(id) {
   return props.helpers.botAvatarFor ? props.helpers.botAvatarFor(id) : "";
+}
+function botBlink(id) {
+  return props.helpers.botBlinkFor ? props.helpers.botBlinkFor(id) : "";
 }
 function cardArt(card) {
   return props.helpers.postcardArtFor

@@ -647,21 +647,47 @@ h3 {
   text-align: center;
 }
 
-.town-bot-card img {
+.town-bot-face {
+  display: block;
   width: 56px;
   height: 56px;
   border: 1px solid var(--line);
   border-radius: 50%;
-  object-fit: cover;
-  animation: npc-breathe 4.2s ease-in-out infinite;
+  background-position: 0% 50%;
+  background-repeat: no-repeat;
+  background-size: 200% 100%;
+  animation: npc-blink 7s steps(1, end) infinite,
+    npc-breathe 4.2s ease-in-out infinite;
 }
 
-.town-bot-card:nth-child(2n) img {
-  animation-delay: -1.4s;
+.town-bot-card:nth-child(2n) .town-bot-face {
+  animation-delay: -2.1s, -1.4s;
 }
 
-.town-bot-card:nth-child(3n) img {
-  animation-delay: -2.6s;
+.town-bot-card:nth-child(3n) .town-bot-face {
+  animation-delay: -4.3s, -2.6s;
+}
+
+@keyframes npc-blink {
+  0%,
+  93% {
+    background-position: 0% 50%;
+  }
+  95%,
+  97% {
+    background-position: 100% 50%;
+  }
+  99%,
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.town-avatar-blink {
+  background-position: 0% 50%;
+  background-repeat: no-repeat;
+  background-size: 200% 100%;
+  animation: npc-blink 7s steps(1, end) infinite;
 }
 
 @keyframes npc-breathe {
@@ -675,7 +701,8 @@ h3 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .town-bot-card img {
+  .town-bot-face,
+  .town-avatar-blink {
     animation: none;
   }
 }

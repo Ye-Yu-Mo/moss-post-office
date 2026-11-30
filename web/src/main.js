@@ -307,6 +307,10 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     return BOT_AVATARS[id] || "";
   }
 
+  function botBlinkFor(id) {
+    return BOT_AVATARS[id] ? `/assets/blink-${id}.webp` : "";
+  }
+
   const TOWN_BOTS = [
     { id: "b_moss", name: "苔苔", title: "镇口邮差" },
     { id: "b_snail", name: "慢慢", title: "蜗牛邮差" },
@@ -8125,6 +8129,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
         timeText: townTime,
         avatarFor: townAvatar,
         botAvatarFor,
+        botBlinkFor,
         postcardArtFor,
         cropArtFor,
         cropSproutFor
@@ -8151,7 +8156,11 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     const faces = TOWN_BOTS.map(
       (bot) => `
         <article class="town-bot-card">
-          <img src="${BOT_AVATARS[bot.id]}" alt="" loading="lazy" decoding="async">
+          <span
+            class="town-bot-face"
+            style="background-image:url(/assets/blink-${bot.id}.webp)"
+            aria-hidden="true"
+          ></span>
           <b>${escapeHtml(bot.name)}</b>
           <small>${escapeHtml(bot.title)}</small>
         </article>`

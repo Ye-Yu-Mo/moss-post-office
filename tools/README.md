@@ -69,3 +69,4 @@ python3 tools/sprite_sheet.py \
 - `web/public/assets/card-*.webp`：20 张远行邮差牌卡面。
 - `web/public/assets/scene-{sunny,windy,rainy}.webp`：天气场景；薄雾用 scene-rabbit，黄昏用 scene-dusk。
 - `web/public/assets/prep-*.webp` / `relic-*.webp`：3 种行前准备与 3 件遗物图标。
+- `web/public/assets/blink-*.webp`：8 位 NPC 的睁眼/闭眼两帧条，镇口卡片用 7 秒循环眨眼。
