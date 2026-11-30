@@ -4967,6 +4967,31 @@ h3 {
   .exp-card-art {
     height: 62px;
   }
+
+  .exp-enemy-art {
+    width: 56px;
+    height: 56px;
+  }
+
+  .exp-damage-float {
+    left: 26px;
+    top: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exp-enemy-art,
+  .exp-intent.is-pulsing,
+  .exp-hearts.is-hurt,
+  .exp-damage-float {
+    animation: none;
+  }
+  .exp-card,
+  .exp-card:not(:disabled):hover,
+  .exp-card.is-playing {
+    transition: none;
+    transform: none;
+  }
 }
 
 .exp-card small {
@@ -5002,6 +5027,22 @@ h3 {
 .exp-card:disabled {
   opacity: 0.44;
   cursor: default;
+}
+
+.exp-card {
+  transition: transform 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.exp-card:not(:disabled):hover {
+  border-color: var(--line-strong);
+  box-shadow: 0 4px 10px rgba(40, 30, 20, 0.1);
+}
+
+.exp-card.is-playing {
+  transform: translateY(-8px) scale(1.05);
+  border-color: var(--butter-deep);
+  box-shadow: 0 8px 18px rgba(40, 30, 20, 0.18);
+  z-index: 2;
 }
 
 .exp-card-name {
@@ -5056,6 +5097,119 @@ h3 {
   border-radius: inherit;
   background: linear-gradient(90deg, var(--berry), var(--berry-light));
   transition: width 180ms ease;
+}
+
+.exp-enemy {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.exp-enemy-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.exp-enemy-art {
+  flex: none;
+  width: 74px;
+  height: 74px;
+  background-repeat: no-repeat;
+  background-size: 400% 100%;
+  background-position: 0% 50%;
+  filter:
+    drop-shadow(0 5px 7px rgba(40, 30, 20, 0.22))
+    drop-shadow(0 0 9px color-mix(in srgb, var(--berry) 24%, transparent));
+  animation: exp-enemy-idle 1.8s steps(4, jump-none) infinite;
+}
+
+@keyframes exp-enemy-idle {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 100% 50%;
+  }
+}
+
+.exp-enemy-art.is-hit {
+  animation:
+    exp-enemy-idle 1.8s steps(4, jump-none) infinite,
+    exp-enemy-hit 0.32s ease;
+}
+
+@keyframes exp-enemy-hit {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-5px);
+  }
+  60% {
+    transform: translateX(5px);
+  }
+}
+
+.exp-damage-float {
+  position: absolute;
+  left: 36px;
+  top: 26px;
+  color: var(--berry-deep);
+  font-family: var(--font-data);
+  font-size: 16px;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.6);
+  pointer-events: none;
+  animation: exp-damage-up 0.72s ease-out forwards;
+}
+
+@keyframes exp-damage-up {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.8);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-18px) scale(1.12);
+  }
+}
+
+.exp-intent.is-pulsing {
+  animation: exp-intent-pulse 0.7s ease;
+}
+
+@keyframes exp-intent-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: none;
+  }
+  40% {
+    transform: scale(1.12);
+    box-shadow: 0 0 14px color-mix(in srgb, var(--berry) 35%, transparent);
+  }
+}
+
+.exp-hearts.is-hurt {
+  animation: exp-heart-hurt 0.5s ease;
+}
+
+@keyframes exp-heart-hurt {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  30% {
+    transform: translateX(-3px);
+  }
+  65% {
+    transform: translateX(3px);
+  }
 }
 
 .exp-battle-bar {

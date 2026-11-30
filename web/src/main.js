@@ -4503,8 +4503,10 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     battle.discardPile.push(cardId);
     battle.energy -= 1;
     exp.supplies -= card.supplyCost || 0;
+    if (state.sound) playTone(392, { duration: 0.05, volume: 0.01, type: "triangle" });
     const effect = expeditionBattleEffect(cardId, exp.current);
     if (effect.flee) {
+      if (state.sound) playTone(330, { duration: 0.09, volume: 0.012, type: "sine", slideTo: 220 });
       expeditionLog(`你绕开了${exp.current.title}，多走了几里路。`);
       exp.battle = null;
       advanceExpedition();
@@ -4512,13 +4514,20 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     }
     if (effect.damage > 0) {
       battle.enemyHp = Math.max(0, battle.enemyHp - effect.damage);
+      if (state.sound) playTone(196, { duration: 0.09, volume: 0.013, type: "triangle", slideTo: 147 });
       expeditionLog(`${card.name}：雾散去 ${effect.damage} 点。`);
     }
-    if (effect.block > 0) battle.block += effect.block;
+    if (effect.block > 0) {
+      battle.block += effect.block;
+      if (state.sound) playTone(659.25, { duration: 0.08, volume: 0.009, type: "sine" });
+    }
     if (effect.heal > 0) {
       const before = exp.letters;
       exp.letters = Math.min(expeditionMaxLetters(), exp.letters + effect.heal);
-      if (exp.letters > before) expeditionLog(`${card.name}：补回 ${exp.letters - before} 封信。`);
+      if (exp.letters > before) {
+        if (state.sound) playTone(783.99, { duration: 0.09, volume: 0.01, type: "sine" });
+        expeditionLog(`${card.name}：补回 ${exp.letters - before} 封信。`);
+      }
     }
     if (effect.supply > 0) {
       const before = exp.supplies;
@@ -4545,8 +4554,10 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     const taken = incoming - absorbed;
     if (taken > 0) {
       exp.letters -= taken;
+      if (state.sound) playTone(147, { duration: 0.13, volume: 0.015, type: "sawtooth", slideTo: 110 });
       expeditionLog(taken > 1 ? `雾扑过来，丢了两封信。` : "雾扑过来，丢了一封信。");
     } else {
+      if (state.sound) playTone(523.25, { duration: 0.06, volume: 0.009, type: "sine" });
       expeditionLog("护信挡住了这一下。");
     }
     if (exp.letters <= 0) {
@@ -4590,6 +4601,11 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       saveGame();
       renderExpedition();
       return;
+    }
+    if (state.sound) {
+      playTone(523.25, { duration: 0.09, volume: 0.012, type: "triangle" });
+      playTone(659.25, { start: 0.07, duration: 0.09, volume: 0.011, type: "triangle" });
+      playTone(783.99, { start: 0.14, duration: 0.12, volume: 0.01, type: "triangle" });
     }
     if (current.kind === "boss") {
       finishExpedition(true);
@@ -4975,6 +4991,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
         ? {
             kind: current.kind,
             tag: expeditionOptionTag(current),
+            rawTag: current.tag || "",
             title: current.title,
             desc: current.desc
           }

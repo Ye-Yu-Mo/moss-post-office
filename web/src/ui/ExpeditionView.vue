@@ -173,23 +173,34 @@
 
       <template v-else-if="snapshot.battle">
         <div class="exp-encounter exp-battle">
-          <div class="exp-battle-head">
-            <div>
-              <span class="exp-tag">{{ snapshot.current.tag }}</span>
-              <h4>{{ snapshot.current.title }}</h4>
+          <div class="exp-enemy">
+            <span
+              class="exp-enemy-art"
+              :class="{ 'is-hit': damageFlash }"
+              :style="{ backgroundImage: `url(${enemyArt})` }"
+              aria-hidden="true"
+            ></span>
+            <div class="exp-enemy-body">
+              <div class="exp-battle-head">
+                <div>
+                  <span class="exp-tag">{{ snapshot.current.tag }}</span>
+                  <h4>{{ snapshot.current.title }}</h4>
+                </div>
+                <span class="exp-intent" :class="{ 'is-pulsing': intentPulse }">下一击 -{{ snapshot.battle.intentAmount }} 信</span>
+              </div>
+              <p>{{ snapshot.current.desc }}</p>
+              <div
+                class="exp-enemy-hp"
+                role="img"
+                :aria-label="`雾还剩 ${snapshot.battle.enemyHp} / ${snapshot.battle.enemyMax}`"
+              >
+                <i :style="{ width: snapshot.battle.percent + '%' }"></i>
+              </div>
             </div>
-            <span class="exp-intent">下一击 -{{ snapshot.battle.intentAmount }} 信</span>
-          </div>
-          <p>{{ snapshot.current.desc }}</p>
-          <div
-            class="exp-enemy-hp"
-            role="img"
-            :aria-label="`雾还剩 ${snapshot.battle.enemyHp} / ${snapshot.battle.enemyMax}`"
-          >
-            <i :style="{ width: snapshot.battle.percent + '%' }"></i>
+            <span v-if="damageFlash" :key="hitPulse" class="exp-damage-float" aria-hidden="true">-{{ lastDamage }}</span>
           </div>
           <div class="exp-battle-bar">
-            <span class="exp-hearts" :aria-label="`信件 ${snapshot.letters}`">{{ snapshot.hearts }}</span>
+            <span class="exp-hearts" :class="{ 'is-hurt': heartShake }" :aria-label="`信件 ${snapshot.letters}`">{{ snapshot.hearts }}</span>
             <span class="exp-energy" role="img" :aria-label="`灯油 ${snapshot.battle.energy} / ${snapshot.battle.energyMax}`">
               <i v-for="n in snapshot.battle.energyMax" :key="n" :class="{ 'is-lit': n <= snapshot.battle.energy }"></i>
             </span>
@@ -201,10 +212,10 @@
               v-for="card in snapshot.hand"
               :key="card.index"
               class="exp-card"
-              :class="{ 'is-match': card.match }"
+              :class="{ 'is-match': card.match, 'is-playing': playingIndex === card.index }"
               type="button"
               :disabled="card.disabled"
-              @click="handlers.onPlayCard(card.index)"
+              @click="playCard(card.index)"
             >
               <img v-if="card.image" class="exp-card-art" :src="card.image" alt="" loading="lazy" decoding="async">
               <span class="exp-card-name">{{ card.name }}</span>
@@ -213,7 +224,7 @@
             </button>
           </div>
           <p v-else class="exp-empty">背囊空了。点「结束回合」硬撑过去。</p>
-          <button class="exp-primary" type="button" @click="handlers.onEndTurn">结束回合</button>
+          <button class="exp-primary" type="button" :disabled="playingIndex >= 0" @click="handlers.onEndTurn">结束回合</button>
           <p class="exp-hint">{{ snapshot.battle.tip || "点牌出招，把雾打散就能前进。" }}</p>
           <details class="exp-rules">
             <summary>怎么打</summary>
@@ -245,11 +256,81 @@
 </template>
 
 <script setup>
-import { computed } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { expeditionStore } from "./expeditionStore.js";
 
-defineProps({
+const props = defineProps({
   handlers: { type: Object, required: true }
 });
 const snapshot = computed(() => expeditionStore.snapshot);
+
+const ENEMY_ART = {
+  rain: "/assets/enemy-wetblanket.webp",
+  night: "/assets/enemy-fog.webp",
+  wind: "/assets/enemy-moth.webp",
+  road: "/assets/enemy-rat.webp"
+};
+
+const enemyArt = computed(() => {
+  const exp = snapshot.value;
+  if (!exp || !exp.current) return "";
+  if (exp.current.kind === "boss") return "/assets/enemy-fogmother.webp";
+  if (exp.current.kind === "elite") return "/assets/enemy-locker.webp";
+  return ENEMY_ART[exp.current.rawTag] || "/assets/enemy-fog.webp";
+});
+
+const lastDamage = ref(0);
+const hitPulse = ref(0);
+const damageFlash = ref(false);
+const heartShake = ref(false);
+const intentPulse = ref(false);
+const playingIndex = ref(-1);
+const timers = [];
+
+function pulse(flag, ms) {
+  flag.value = true;
+  timers.push(window.setTimeout(() => {
+    flag.value = false;
+  }, ms));
+}
+
+watch(
+  () => snapshot.value?.battle?.enemyHp,
+  (hp, previous) => {
+    if (hp == null || previous == null || hp >= previous) return;
+    lastDamage.value = previous - hp;
+    hitPulse.value += 1;
+    pulse(damageFlash, 380);
+  }
+);
+
+watch(
+  () => snapshot.value?.battle?.turn,
+  (turn, previous) => {
+    if (turn == null || previous == null || turn <= previous) return;
+    pulse(intentPulse, 720);
+  }
+);
+
+watch(
+  () => snapshot.value?.letters,
+  (letters, previous) => {
+    if (letters == null || previous == null || letters >= previous) return;
+    pulse(heartShake, 520);
+  }
+);
+
+function playCard(index) {
+  if (playingIndex.value >= 0) return;
+  playingIndex.value = index;
+  // Let the card lift before the state update removes it from the hand.
+  timers.push(window.setTimeout(() => {
+    playingIndex.value = -1;
+    props.handlers.onPlayCard(index);
+  }, 110));
+}
+
+onBeforeUnmount(() => {
+  timers.forEach((timer) => window.clearTimeout(timer));
+});
 </script>
