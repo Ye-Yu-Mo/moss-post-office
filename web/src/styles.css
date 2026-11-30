@@ -5361,6 +5361,11 @@ h3 {
   background: transparent;
 }
 
+.garden-icon.garden-crop-art.is-sprout {
+  transform: scale(0.86);
+  opacity: 0.92;
+}
+
 .crop-stat-art {
   width: 26px;
   height: 26px;

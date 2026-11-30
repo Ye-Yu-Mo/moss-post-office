@@ -367,8 +367,17 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       .map((id) => [id, `/assets/crop-${id}.webp`])
   );
 
+  const GARDEN_SPROUT_ART = Object.fromEntries(
+    ["dewgrass", "buttoncap", "starmoss", "letter", "stamp", "inkberry", "starchild", "rainbowvine", "mooncap"]
+      .map((id) => [id, `/assets/crop-sprout-${id}.webp`])
+  );
+
   function cropArtFor(crop) {
     return GARDEN_CROP_ART[crop] || "";
+  }
+
+  function cropSproutFor(crop) {
+    return GARDEN_SPROUT_ART[crop] || "";
   }
 
   const GARDEN_CROP_YIELD = {
@@ -8078,7 +8087,8 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
         avatarFor: townAvatar,
         botAvatarFor,
         postcardArtFor,
-        cropArtFor
+        cropArtFor,
+        cropSproutFor
       },
       onRefresh: loadTown,
       onCopyCode: copyFriendCode,

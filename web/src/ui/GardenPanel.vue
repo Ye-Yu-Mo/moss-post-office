@@ -37,7 +37,13 @@
         class="garden-plot"
         :class="{ 'is-ripe': plot.ripe, 'is-empty': plot.empty }"
       >
-        <img v-if="cropImage(plot.crop)" class="garden-icon garden-crop-art" :src="cropImage(plot.crop)" alt="">
+        <img
+          v-if="plotImage(plot)"
+          class="garden-icon garden-crop-art"
+          :class="{ 'is-sprout': !plot.ripe }"
+          :src="plotImage(plot)"
+          alt=""
+        >
         <span v-else class="garden-icon" aria-hidden="true" v-html="icon(plot.crop)"></span>
         <template v-if="plot.empty">
           <div class="garden-copy"><b>空地</b><small>种点什么？</small></div>
@@ -102,7 +108,8 @@ const props = defineProps({
   formatNumber: { type: Function, default: (value) => String(value) },
   timeText: { type: Function, default: () => "" },
   avatarFor: { type: Function, default: () => "" },
-  cropArt: { type: Function, default: () => "" }
+  cropArt: { type: Function, default: () => "" },
+  cropSprout: { type: Function, default: () => "" }
 });
 defineEmits(["harvest", "water", "open-seeds", "claim-quest"]);
 
@@ -142,6 +149,15 @@ function icon(crop) {
 
 function cropImage(crop) {
   return props.cropArt(crop) || "";
+}
+
+function sproutImage(crop) {
+  return props.cropSprout(crop) || "";
+}
+
+function plotImage(plot) {
+  if (plot.ripe) return cropImage(plot.crop);
+  return sproutImage(plot.crop) || cropImage(plot.crop);
 }
 
 function plotPercent(plot) {
