@@ -1288,6 +1288,7 @@ export function createNightWatch({
         row: enemy.row,
         x: Number(enemy.x.toFixed(2)),
         boss: Boolean(def.boss),
+        enraged: Boolean(def.boss) && enemy.hp / enemy.maxHp <= 0.35,
         flying: Boolean(def.flying),
         slowed: enemy.slowUntil > simTime,
         boosted: Boolean(enemy.boosted),
@@ -1427,6 +1428,12 @@ export function createNightWatch({
       oil = Math.min(999, oil + Math.max(0, Number(amount) || 0));
     },
     spawn: (type, row) => spawnEnemy(type, row),
+    damageBosses: (amount) => {
+      const value = Math.max(0, Number(amount) || 0);
+      for (const enemy of enemies) {
+        if (ENEMIES[enemy.type]?.boss) enemy.hp -= value;
+      }
+    },
     get phase() {
       return phase;
     },

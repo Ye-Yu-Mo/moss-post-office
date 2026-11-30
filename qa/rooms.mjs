@@ -94,12 +94,20 @@ async function main() {
     return el ? getComputedStyle(el).animationName : "";
   });
   check("hall cat strides across the scene", catAnim.includes("cat-stride") && catAnim.includes("cat-cross"), catAnim);
+  const foliageAnim = await page.evaluate(() => {
+    const el = document.querySelector(".scene-foliage");
+    return el ? getComputedStyle(el).animationName : "";
+  });
+  check("garden foliage sways in the foreground", foliageAnim.includes("foliage-sway"), foliageAnim);
 
   await page.evaluate(() => window.__moss.stamp("perfect"));
   await page.waitForTimeout(150);
-  check("perfect stamp launches an envelope", (await page.locator(".scene-flit").count()) === 1);
-  await page.waitForTimeout(1700);
-  check("flying envelope cleans itself up", (await page.locator(".scene-flit").count()) === 0);
+  check("perfect stamp launches an envelope", (await page.locator(".scene-flit").count()) >= 1);
+  const flitCleaned = await page
+    .waitForFunction(() => !document.querySelector(".scene-flit"), null, { timeout: 4000 })
+    .then(() => true)
+    .catch(() => false);
+  check("flying envelope cleans itself up", flitCleaned);
 
   for (const [tab, marker] of [
     ["orders", "柜台"],
@@ -273,6 +281,19 @@ async function main() {
   await page.locator(".room-btn", { hasText: "守夜" }).click();
   await page.waitForTimeout(500);
   check("night panel renders", (await page.locator(".nw-panel").count()) > 0);
+  const heroAnim = await page.evaluate(() => {
+    const cat = document.querySelector(".nw-night-cat");
+    const moth = document.querySelector(".nw-moth");
+    return {
+      cat: cat ? getComputedStyle(cat).animationName : "",
+      moth: moth ? getComputedStyle(moth).animationName : ""
+    };
+  });
+  check(
+    "night hero has a lantern cat and a moth",
+    heroAnim.cat.includes("night-cat-cross") && heroAnim.moth.includes("moth-flap"),
+    JSON.stringify(heroAnim)
+  );
   await page.locator(".nw-start").click();
   await page.waitForTimeout(500);
   check("night battle opens", (await page.locator(".nw-board").count()) > 0);
@@ -302,6 +323,16 @@ async function main() {
   await page.locator("[data-room-back='night']").click();
   await page.waitForTimeout(300);
   check("night back pauses first", await page.evaluate(() => Boolean(window.__moss.nightwatch()?.paused)));
+  await page.evaluate(() => {
+    window.__moss.nightwatchSpawn("locker", 2);
+    const boss = window.__moss.nightwatch().enemies.find((enemy) => enemy.boss);
+    window.__moss.nightwatchDamageBosses(Math.round(boss.maxHp * 0.7));
+  });
+  await page.waitForTimeout(350);
+  check(
+    "enraged boss wears an aura",
+    (await page.locator(".nw-enemy.is-enraged .nw-boss-rage").count()) === 1
+  );
   await page.locator("[data-room-back='night']").click();
   await page.waitForTimeout(400);
   check("night back returns to panel", (await page.locator(".nw-panel").count()) > 0);

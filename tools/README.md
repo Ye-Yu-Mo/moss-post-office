@@ -76,6 +76,14 @@ python3 tools/sprite_sheet.py \
 - `web/public/assets/letter-flit.webp`：信封 4 帧振翅条，完美盖戳时从柜台飞起。
 - `web/public/assets/paper-plane.webp`：纸飞机 4 帧滑翔条，在邮路横幅上方飘过。
 - `web/public/assets/set-*.webp`：四套明信片拼贴（两张卡面 + 两枚 NPC 圆章），由 `tools/compose_sets.py` 合成。
+- `web/public/assets/night-cat.webp`：提灯黑猫 4 帧走路条，在守夜横幅底部踱步。
+- `web/public/assets/moth-flit.webp`：月蛾 4 帧振翅条，在守夜横幅上飘来飘去。
+- `web/public/assets/boss-rage.webp`：Boss 狂暴光环 4 帧，Boss 血量低于 35% 时在脚下旋转。
+- `web/public/assets/scene-foliage.webp`：邮局窗口前景蕨草 2 帧条（两组横幅上下排列后裁成两条等宽帧），在场景底部轻轻摇摆。
+
+宽幅前景（比如蕨草）不适合用方形 `sprite_sheet.py`。做法是让模型在一张图里画上下两条横幅，
+用 alpha 包围盒各裁一条、缩放到相同宽度、底部对齐，再拼成 `宽×2` 的横向条；播放用
+`background-size: 200% 100%` + `steps(1, end)` 在两个姿势间切换。
 
 ## 白底 sheet 的抠图
 

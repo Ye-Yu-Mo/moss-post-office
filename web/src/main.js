@@ -9201,6 +9201,17 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
           pushNightSnapshot();
           return nightEngine.snapshot().selected;
         },
+        nightwatchPause: () => {
+          if (!nightEngine) return null;
+          const paused = nightEngine.togglePause();
+          pushNightSnapshot();
+          return paused;
+        },
+        nightwatchDamageBosses: (amount) => {
+          if (!nightEngine) return;
+          nightEngine.damageBosses(Number(amount));
+          pushNightSnapshot();
+        },
         nightwatchPlace: (type, col, row) => {
           if (!nightEngine) return null;
           if (nightEngine.snapshot().selected !== type) nightEngine.select(type);

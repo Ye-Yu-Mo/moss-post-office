@@ -136,9 +136,10 @@
           v-for="enemy in snapshot.enemies"
           :key="enemy.id"
           class="nw-enemy"
-          :class="['nw-enemy-' + enemy.type, { 'is-slowed': enemy.slowed, 'is-boss': enemy.boss, 'is-boosted': enemy.boosted, 'is-poisoned': enemy.poisoned, 'is-hit': enemy.hit }]"
+          :class="['nw-enemy-' + enemy.type, { 'is-slowed': enemy.slowed, 'is-boss': enemy.boss, 'is-enraged': enemy.enraged, 'is-boosted': enemy.boosted, 'is-poisoned': enemy.poisoned, 'is-hit': enemy.hit }]"
           :style="enemyStyle(enemy)"
         >
+          <span v-if="enemy.enraged" class="nw-boss-rage" aria-hidden="true"></span>
           <span
             v-if="enemySprites[enemy.type]"
             class="nw-enemy-icon nw-enemy-sprite"
@@ -166,6 +167,11 @@
         :class="{ 'is-boss': waveBanner.boss }"
         aria-hidden="true"
       >
+        <span
+          v-if="waveBanner.sprite"
+          class="nw-banner-boss"
+          :style="{ backgroundImage: `url(${waveBanner.sprite})` }"
+        ></span>
         <small>{{ waveBanner.kicker }}</small>
         <b>{{ waveBanner.title }}</b>
         <span v-if="waveBanner.detail">{{ waveBanner.detail }}</span>
@@ -309,7 +315,8 @@ function showWaveBanner() {
     kicker: boss ? "夜班 Boss" : `第 ${snap.wave} 波`,
     title: boss ? `${boss.name} 出站` : "影子从雾里来了",
     detail,
-    boss: Boolean(boss)
+    boss: Boolean(boss),
+    sprite: boss ? enemySprites[boss.type] || "" : ""
   };
   statusAnnouncement.value = boss
     ? `第 ${snap.wave} 波，${boss.name} 出站。`
