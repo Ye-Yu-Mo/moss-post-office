@@ -1326,6 +1326,10 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     nightlight: { name: "夜航灯", tag: "night", power: 3, desc: "夜路 +5；下一段需求 -1", scout: true, unlockWins: 2 }
   };
 
+  const EXP_CARD_ART = Object.fromEntries(
+    Object.keys(EXP_CARDS).map((id) => [id, `/assets/card-${id}.webp`])
+  );
+
   const EXP_STARTER = [
     "umbrella", "umbrella", "umbrella",
     "ride", "ride", "ride",
@@ -4566,6 +4570,8 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       const card = EXP_CARDS[cardId];
       return {
         index,
+        id: cardId,
+        image: EXP_CARD_ART[cardId] || "",
         name: card.name,
         desc: card.desc,
         power: expeditionCardPower(cardId, current),
@@ -4642,7 +4648,13 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
             : "免费带走一张，牌会留在这一趟的背囊里。",
         cards: exp.cardChoice.options.map((cardId) => {
           const card = EXP_CARDS[cardId];
-          return { name: card.name, desc: card.desc, power: card.power };
+          return {
+            id: cardId,
+            image: EXP_CARD_ART[cardId] || "",
+            name: card.name,
+            desc: card.desc,
+            power: card.power
+          };
         })
       };
     }

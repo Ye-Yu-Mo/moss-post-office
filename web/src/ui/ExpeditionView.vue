@@ -64,6 +64,7 @@
               type="button"
               @click="handlers.onPickCard(index)"
             >
+              <img v-if="card.image" class="exp-card-art" :src="card.image" alt="" loading="lazy" decoding="async">
               <span class="exp-card-name">{{ card.name }}</span>
               <small>{{ card.desc }}</small>
               <b>+{{ card.power }}</b>
@@ -165,6 +166,7 @@
               :disabled="card.disabled"
               @click="handlers.onCard(card.index)"
             >
+              <img v-if="card.image" class="exp-card-art" :src="card.image" alt="" loading="lazy" decoding="async">
               <span class="exp-card-name">{{ card.name }}</span>
               <small>{{ card.desc }}</small>
               <b>+{{ card.power }}</b>

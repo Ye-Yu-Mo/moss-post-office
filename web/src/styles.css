@@ -4353,6 +4353,20 @@ h3 {
   cursor: pointer;
 }
 
+.exp-card-art {
+  width: 100%;
+  height: 92px;
+  object-fit: contain;
+  margin-bottom: 1px;
+  pointer-events: none;
+}
+
+@media (max-width: 760px) {
+  .exp-card-art {
+    height: 72px;
+  }
+}
+
 .exp-card small {
   color: var(--muted);
   font-size: 8px;
