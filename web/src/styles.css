@@ -6273,6 +6273,11 @@ h3 {
   filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.45));
 }
 
+.nw-unit.is-firing .nw-unit-sprite {
+  transform: scale(0.92);
+  filter: brightness(1.25) drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
+}
+
 .nw-unit-sprite {
   display: block;
   width: 100%;
@@ -6300,6 +6305,24 @@ h3 {
 @media (prefers-reduced-motion: reduce) {
   .nw-unit-sprite {
     animation: none;
+  }
+}
+
+.nw-enemy.is-hit .nw-enemy-sprite {
+  filter: brightness(1.8) drop-shadow(0 0 6px rgba(255, 232, 170, 0.65));
+}
+
+.nw-enemy.is-hit {
+  animation: nw-hit-shake 0.18s linear;
+}
+
+@keyframes nw-hit-shake {
+  0%,
+  100% {
+    transform: translate(-50%, -50%);
+  }
+  50% {
+    transform: translate(calc(-50% + 2px), calc(-50% - 2px));
   }
 }
 

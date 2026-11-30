@@ -847,6 +847,7 @@ export function createNightWatch({
 
   function hurt(enemy, damage, def) {
     enemy.hp -= damage * bonus.damage * nightPower;
+    enemy.hitUntil = simTime + 0.14;
     if (def && def.slow) {
       enemy.slowUntil = simTime + (def.slowFor || 2);
       enemy.slowFactor = 1 - def.slow;
@@ -881,6 +882,7 @@ export function createNightWatch({
         enemy.x - tower.col <= mod.range
     );
     if (!candidates.length) return;
+    tower.fireUntil = simTime + 0.1;
     const power = def.damage * auraBonusFor(tower) * boonDamage;
     if (def.pierce) {
       let far = tower.col;
@@ -910,6 +912,7 @@ export function createNightWatch({
 
   function burst(tower, def) {
     let hit = 0;
+    tower.fireUntil = simTime + 0.12;
     const rows = new Set();
     for (const enemy of enemies) {
       if (def.global) {
@@ -1270,6 +1273,7 @@ export function createNightWatch({
         fusion: Boolean(tower.fusion),
         tier: tower.tier || 0,
         aura: Boolean(UNITS[tower.type].aura),
+        firing: tower.fireUntil > simTime,
         hp: Math.max(0, Math.round(tower.hp)),
         maxHp: tower.maxHp,
         percent: Math.max(0, Math.round((tower.hp / tower.maxHp) * 100))
@@ -1289,6 +1293,7 @@ export function createNightWatch({
         boosted: Boolean(enemy.boosted),
         thief: Boolean(def.thief),
         poisoned: enemy.poisonUntil > simTime,
+        hit: enemy.hitUntil > simTime,
         poisonDps: enemy.poisonDps || 0,
         hp: Math.max(0, Math.round(enemy.hp)),
         maxHp: enemy.maxHp,

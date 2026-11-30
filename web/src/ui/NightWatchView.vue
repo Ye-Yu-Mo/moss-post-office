@@ -118,7 +118,7 @@
           @keydown="onCellKeydown($event, index)"
         >
           <span v-if="cell.blocked" class="nw-blocked" aria-hidden="true" v-html="icons.mist || ''"></span>
-          <span v-else-if="cell.tower" class="nw-unit" :class="{ 'is-fusion': cell.tower.fusion, 'is-tier2': cell.tower.tier >= 2, 'is-aura': cell.tower.aura }">
+          <span v-else-if="cell.tower" class="nw-unit" :class="{ 'is-fusion': cell.tower.fusion, 'is-tier2': cell.tower.tier >= 2, 'is-aura': cell.tower.aura, 'is-firing': cell.tower.firing }">
             <span
               v-if="towerSprites[cell.tower.type]"
               class="nw-unit-icon nw-unit-sprite"
@@ -136,7 +136,7 @@
           v-for="enemy in snapshot.enemies"
           :key="enemy.id"
           class="nw-enemy"
-          :class="['nw-enemy-' + enemy.type, { 'is-slowed': enemy.slowed, 'is-boss': enemy.boss, 'is-boosted': enemy.boosted, 'is-poisoned': enemy.poisoned }]"
+          :class="['nw-enemy-' + enemy.type, { 'is-slowed': enemy.slowed, 'is-boss': enemy.boss, 'is-boosted': enemy.boosted, 'is-poisoned': enemy.poisoned, 'is-hit': enemy.hit }]"
           :style="enemyStyle(enemy)"
         >
           <span
