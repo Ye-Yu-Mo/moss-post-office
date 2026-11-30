@@ -1,7 +1,7 @@
 <template>
   <div v-if="snapshot" class="exp-prep">
-    <p class="exp-lead">行前准备</p>
-    <p class="account-hint">材料是远行成功后带回的。每次准备会消耗一份，整趟有效。</p>
+    <p class="exp-lead">行前准备 · 可选</p>
+    <p class="account-hint">不带材料也能出发。材料是远行成功后带回来的，一次准备整趟有效。</p>
     <div class="exp-choices exp-prep-grid">
       <button
         v-for="item in snapshot.items"
@@ -20,9 +20,9 @@
     <p class="exp-hint">现有材料：{{ snapshot.summary }}</p>
     <div class="exp-result-actions">
       <button class="exp-primary" type="button" @click.stop="$emit('start')">
-        {{ snapshot.count ? "带着这些出发" : "空手出发" }}
+        {{ snapshot.count ? `带着 ${snapshot.count} 样出发` : "轻装出发" }}
       </button>
-      <button class="exp-secondary" type="button" @click.stop="$emit('skip')">不带材料，直接走</button>
+      <button class="exp-secondary" type="button" @click.stop="$emit('skip')">空手出发</button>
     </div>
   </div>
 </template>

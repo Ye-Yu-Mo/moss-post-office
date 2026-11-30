@@ -1330,26 +1330,26 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
 
 
   const EXP_CARDS = {
-    umbrella: { name: "撑伞", tag: "rain", power: 1, desc: "雨天 +3 通行" },
-    ride: { name: "搭车", tag: "road", power: 1, desc: "道路 +3，耗 1 干粮", supplyCost: 1 },
-    lantern: { name: "夜灯", tag: "night", power: 1, desc: "夜路 +3" },
-    breeze: { name: "借风", tag: "wind", power: 1, desc: "逆风 +3" },
-    stamp: { name: "邮戳", tag: "any", power: 2, desc: "任何路况 +2" },
-    detour: { name: "绕路", tag: "any", power: 0, desc: "跳过路障，耗 1 干粮", supplyCost: 1, skip: true },
-    shield: { name: "护信", tag: "any", power: 0, desc: "这次失败不掉信", shield: true },
-    oilpaper: { name: "油纸", tag: "rain", power: 3, desc: "雨天 +5 通行", unlockWins: 1 },
-    compass: { name: "罗盘", tag: "road", power: 2, desc: "道路 +4 通行", unlockWins: 2 },
+    umbrella: { name: "撑伞", tag: "rain", power: 1, desc: "雾 -2；雨天 -4" },
+    ride: { name: "搭车", tag: "road", power: 1, desc: "雾 -2；道路 -4，耗 1 干粮", supplyCost: 1 },
+    lantern: { name: "夜灯", tag: "night", power: 1, desc: "雾 -2；夜路 -4" },
+    breeze: { name: "借风", tag: "wind", power: 1, desc: "雾 -2；逆风 -4" },
+    stamp: { name: "邮戳", tag: "any", power: 2, desc: "雾 -3" },
+    detour: { name: "绕路", tag: "any", power: 0, desc: "绕开这一站，耗 1 干粮", supplyCost: 1, skip: true },
+    shield: { name: "护信", tag: "any", power: 0, desc: "护 2，挡住下一次伤害", shield: true },
+    oilpaper: { name: "油纸", tag: "rain", power: 3, desc: "雾 -4；雨天 -6", unlockWins: 1 },
+    compass: { name: "罗盘", tag: "road", power: 2, desc: "雾 -3；道路 -5", unlockWins: 2 },
     thermos: { name: "热水壶", tag: "any", power: 0, desc: "回复 1 封信", heal: 1, unlockWins: 3 },
-    seal: { name: "火漆", tag: "any", power: 3, desc: "任何路况 +3 通行", unlockWins: 5 },
-    raincoat: { name: "雨衣", tag: "rain", power: 2, desc: "雨天 +4，失败不掉信", shield: true, unlockWins: 1 },
-    kite: { name: "风筝", tag: "wind", power: 2, desc: "逆风 +4 通行", unlockWins: 2 },
-    stove: { name: "小火炉", tag: "night", power: 2, desc: "夜路 +4，回复 1 封信", heal: 1, unlockWins: 3 },
-    cart: { name: "板车", tag: "road", power: 2, desc: "道路 +4，耗 1 干粮", supplyCost: 1, unlockWins: 4 },
+    seal: { name: "火漆", tag: "any", power: 3, desc: "雾 -4", unlockWins: 5 },
+    raincoat: { name: "雨衣", tag: "rain", power: 2, desc: "雾 -3；雨天 -5，护 1", shield: true, unlockWins: 1 },
+    kite: { name: "风筝", tag: "wind", power: 2, desc: "雾 -3；逆风 -5", unlockWins: 2 },
+    stove: { name: "小火炉", tag: "night", power: 2, desc: "雾 -3；回复 1 封信", heal: 1, unlockWins: 3 },
+    cart: { name: "板车", tag: "road", power: 2, desc: "雾 -3；道路 -5，耗 1 干粮", supplyCost: 1, unlockWins: 4 },
     ration: { name: "干粮袋", tag: "any", power: 0, desc: "补 2 份干粮", supplyGain: 2, unlockWins: 4 },
-    map: { name: "手绘地图", tag: "any", power: 1, desc: "任何 +1，下一段需求 -1", scout: true, unlockWins: 6 },
-    relay: { name: "接力", tag: "any", power: 1, desc: "选中后本段最多可选 3 张牌", unlockWins: 1 },
-    albumcard: { name: "邮册", tag: "any", power: 1, growth: true, desc: "本趟每投递成功一段，此牌 +1 通行", unlockWins: 3 },
-    nightlight: { name: "夜航灯", tag: "night", power: 3, desc: "夜路 +5；下一段需求 -1", scout: true, unlockWins: 2 }
+    map: { name: "手绘地图", tag: "any", power: 1, desc: "雾 -2", scout: true, unlockWins: 6 },
+    relay: { name: "接力", tag: "any", power: 1, desc: "雾 -2", unlockWins: 1 },
+    albumcard: { name: "邮册", tag: "any", power: 1, growth: true, desc: "雾 -2，每过一站 +1", unlockWins: 3 },
+    nightlight: { name: "夜航灯", tag: "night", power: 3, desc: "雾 -4；夜路 -6", scout: true, unlockWins: 2 }
   };
 
   const EXP_CARD_ART = Object.fromEntries(
@@ -1579,7 +1579,6 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
   let eventOpen = false;
   let activeEvent = null;
   let lastEventId = "";
-  let expSelection = [];
   let expConfirmAbandon = false;
   let expeditionPrep = new Set();
   let account = null;
@@ -4154,7 +4153,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
   }
 
   function expeditionMaxLetters() {
-    return 3 + (hasNode("pack2") ? 1 : 0) + (hasMaterialUpgrade("sewing") ? 1 : 0);
+    return 7 + (hasNode("pack2") ? 1 : 0) + (hasMaterialUpgrade("sewing") ? 1 : 0);
   }
 
   function nextExpeditionUnlock() {
@@ -4200,7 +4199,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     const exp = {
       active: !raw.result,
       stage: Math.min(6, Math.max(1, Math.floor(numberOr(raw.stage, 1)))),
-      letters: Math.min(5, Math.max(1, Math.floor(numberOr(raw.letters, 3)))),
+      letters: Math.min(9, Math.max(1, Math.floor(numberOr(raw.letters, 7)))),
       delivered: Math.max(0, Math.floor(numberOr(raw.delivered))),
       supplies: Math.min(9, Math.floor(numberOr(raw.supplies, 5))),
       deck: cards(raw.deck),
@@ -4219,6 +4218,22 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       log: Array.isArray(raw.log) ? raw.log.filter((line) => typeof line === "string").slice(0, 8) : [],
       options: Array.isArray(raw.options) ? raw.options.filter((option) => option && option.kind).slice(0, 3) : [],
       current: raw.current && typeof raw.current === "object" ? raw.current : null,
+      battle: raw.battle && typeof raw.battle === "object"
+        ? {
+            kind: ["hazard", "elite", "boss"].includes(raw.battle.kind) ? raw.battle.kind : "hazard",
+            enemyName: typeof raw.battle.enemyName === "string" ? raw.battle.enemyName.slice(0, 40) : "",
+            enemyHp: Math.max(0, Math.floor(numberOr(raw.battle.enemyHp))),
+            enemyMax: Math.max(1, Math.floor(numberOr(raw.battle.enemyMax, 1))),
+            intentAmount: Math.min(3, Math.max(1, Math.floor(numberOr(raw.battle.intentAmount, 1)))),
+            turn: Math.max(1, Math.floor(numberOr(raw.battle.turn, 1))),
+            energy: Math.min(3, Math.max(0, Math.floor(numberOr(raw.battle.energy, 3)))),
+            energyMax: 3,
+            block: Math.max(0, Math.floor(numberOr(raw.battle.block))),
+            drawPile: cards(raw.battle.drawPile),
+            discardPile: cards(raw.battle.discardPile),
+            hand: cards(raw.battle.hand)
+          }
+        : null,
       result: raw.result && typeof raw.result === "object" ? raw.result : null,
       needBonus: raw.needBonus === -1 ? -1 : 0,
       cardChoice: raw.cardChoice && Array.isArray(raw.cardChoice.options) && cards(raw.cardChoice.options).length
@@ -4261,9 +4276,9 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     const tables = {
       1: ["hazard", "hazard"],
       2: ["hazard", "camp"],
-      3: ["trade", "event", "elite"],
+      3: ["event", "trade"],
       4: ["hazard", "hazard"],
-      5: ["camp", "hazard", "elite"]
+      5: ["camp", "elite"]
     };
     const usedHazards = new Set();
     return (tables[stage] || ["hazard", "hazard"]).map((kind) => {
@@ -4352,6 +4367,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       log: ["你背起邮袋，走出苔藓镇。"],
       options: [],
       current: null,
+      battle: null,
       result: null,
       needBonus: 0,
       delivered: 0,
@@ -4376,59 +4392,212 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     if (chosenPrep.includes("cloth")) expeditionLog("邮袋加固过，干粮多带了 2 份。");
     exp.deck = expeditionShuffle(startingDeck);
     exp.options = expeditionOptions(1);
-    expSelection = [];
     expConfirmAbandon = false;
     saveGame();
     return true;
   }
 
-  function expeditionDrawHand() {
+  function expeditionBattleDraw() {
     const exp = state.expedition;
-    if (!exp || exp.hand.length) return;
+    const battle = exp && exp.battle;
+    if (!battle) return;
     let guard = 0;
-    while (exp.hand.length < 4 && guard < 12) {
+    while (battle.hand.length < 4 && guard < 20) {
       guard += 1;
-      if (!exp.deck.length) {
-        exp.deck = expeditionShuffle(exp.discard);
-        exp.discard = [];
+      if (!battle.drawPile.length) {
+        if (!battle.discardPile.length) break;
+        battle.drawPile = expeditionShuffle(battle.discardPile);
+        battle.discardPile = [];
       }
-      if (!exp.deck.length) break;
-      exp.hand.push(exp.deck.pop());
-    }
-    if (exp.current && exp.current.kind === "boss") {
-      const matching = exp.hand.findIndex((id) => EXP_CARDS[id] && EXP_CARDS[id].tag === exp.current.tag);
-      if (matching < 0) {
-        let source = exp.deck.findIndex((id) => EXP_CARDS[id] && EXP_CARDS[id].tag === exp.current.tag);
-        let card = null;
-        if (source >= 0) card = exp.deck.splice(source, 1)[0];
-        if (!card) {
-          source = exp.discard.findIndex((id) => EXP_CARDS[id] && EXP_CARDS[id].tag === exp.current.tag);
-          if (source >= 0) card = exp.discard.splice(source, 1)[0];
-        }
-        if (card && exp.hand.length) {
-          exp.deck.push(exp.hand[0]);
-          exp.hand[0] = card;
-          expeditionLog("你在终点前捡到一张还没湿的牌。");
-        }
-      }
+      battle.hand.push(battle.drawPile.pop());
     }
   }
 
-  function expeditionCardPower(cardId, current) {
+  function expeditionBattleStart(option) {
+    const exp = state.expedition;
+    if (!exp) return;
+    let maxHp = expeditionEnemyHp(option);
+    if (exp.needBonus) {
+      maxHp = Math.max(3, maxHp + exp.needBonus);
+      exp.needBonus = 0;
+    }
+    exp.battle = {
+      kind: option.kind,
+      enemyName: option.title,
+      enemyHp: maxHp,
+      enemyMax: maxHp,
+      intentAmount: 1,
+      turn: 1,
+      energy: 3,
+      energyMax: 3,
+      block: 0,
+      drawPile: expeditionShuffle([...exp.deck]),
+      discardPile: [],
+      hand: []
+    };
+    expeditionBattleDraw();
+  }
+
+  function expeditionBattleEnsure() {
+    const exp = state && state.expedition;
+    if (!exp || exp.result || exp.cardChoice || !exp.current || exp.battle) return;
+    const kind = exp.current.kind;
+    if (kind !== "hazard" && kind !== "elite" && kind !== "boss") return;
+    expeditionBattleStart(exp.current);
+  }
+
+  function expeditionPlayCard(index) {
+    const exp = state.expedition;
+    const battle = exp && exp.battle;
+    if (!battle) return;
+    const cardId = battle.hand[index];
     const card = EXP_CARDS[cardId];
-    if (!card) return 0;
+    if (!card) return;
+    if (battle.energy <= 0) {
+      playDenySound();
+      return;
+    }
+    if ((card.supplyCost || 0) > exp.supplies) {
+      playDenySound();
+      showToast("干粮不够，换一张牌吧。", 2400);
+      return;
+    }
+    if (card.skip && exp.current.kind === "boss") {
+      playDenySound();
+      showToast("终点的雾绕不过去。", 2400);
+      return;
+    }
+    battle.hand.splice(index, 1);
+    battle.discardPile.push(cardId);
+    battle.energy -= 1;
+    exp.supplies -= card.supplyCost || 0;
+    const effect = expeditionBattleEffect(cardId, exp.current);
+    if (effect.flee) {
+      expeditionLog(`你绕开了${exp.current.title}，多走了几里路。`);
+      exp.battle = null;
+      advanceExpedition();
+      return;
+    }
+    if (effect.damage > 0) {
+      battle.enemyHp = Math.max(0, battle.enemyHp - effect.damage);
+      expeditionLog(`${card.name}：雾散去 ${effect.damage} 点。`);
+    }
+    if (effect.block > 0) battle.block += effect.block;
+    if (effect.heal > 0) {
+      const before = exp.letters;
+      exp.letters = Math.min(expeditionMaxLetters(), exp.letters + effect.heal);
+      if (exp.letters > before) expeditionLog(`${card.name}：补回 ${exp.letters - before} 封信。`);
+    }
+    if (effect.supply > 0) {
+      const before = exp.supplies;
+      exp.supplies = Math.min(9, exp.supplies + effect.supply);
+      if (exp.supplies > before) expeditionLog(`${card.name}：补了 ${exp.supplies - before} 份干粮。`);
+    }
+    if (battle.enemyHp <= 0) {
+      expeditionBattleWin();
+      return;
+    }
+    saveGame();
+    renderExpedition();
+  }
+
+  function expeditionEndTurn() {
+    const exp = state.expedition;
+    const battle = exp && exp.battle;
+    if (!battle) return;
+    battle.discardPile.push(...battle.hand);
+    battle.hand = [];
+    const incoming = battle.intentAmount;
+    const absorbed = Math.min(battle.block, incoming);
+    battle.block -= absorbed;
+    const taken = incoming - absorbed;
+    if (taken > 0) {
+      exp.letters -= taken;
+      expeditionLog(taken > 1 ? `雾扑过来，丢了两封信。` : "雾扑过来，丢了一封信。");
+    } else {
+      expeditionLog("护信挡住了这一下。");
+    }
+    if (exp.letters <= 0) {
+      const wax = !exp.waxUsed && (hasRelic("wax") || exp.prepShield);
+      if (wax) {
+        exp.waxUsed = true;
+        exp.letters = 1;
+        expeditionLog("蜡封撑住了最后一封信。");
+      } else {
+        exp.battle = null;
+        finishExpedition(false);
+        return;
+      }
+    }
+    battle.turn += 1;
+    battle.energy = battle.energyMax;
+    battle.block = 0;
+    battle.intentAmount = expeditionBattleIntent(exp.current.kind, battle.turn);
+    expeditionBattleDraw();
+    saveGame();
+    renderExpedition();
+  }
+
+  function expeditionBattleWin() {
+    const exp = state.expedition;
+    const current = exp && exp.current;
+    if (!exp || !current) return;
+    exp.battle = null;
+    exp.delivered = (exp.delivered || 0) + 1;
+    exp.loot.stamps += current.stamps || 0;
+    exp.loot.ink += current.ink || 0;
+    const gainedMaterials = expeditionMaterialGain(current);
+    Object.entries(gainedMaterials).forEach(([id, quantity]) => {
+      exp.loot.materials[id] = Math.min(99, (exp.loot.materials[id] || 0) + quantity);
+    });
+    const materialText = materialGainText(gainedMaterials);
+    expeditionLog(`投递成功：${current.title}，+${formatNumber(current.stamps || 0)} 邮票、+${current.ink || 0} 墨点${materialText ? `、${materialText}` : ""}。`);
+    if (current.kind === "elite") {
+      exp.cardChoice = { source: "elite", options: expeditionCardChoiceOptions() };
+      expeditionLog("旧路尽头有一只没人认领的邮袋。");
+      saveGame();
+      renderExpedition();
+      return;
+    }
+    if (current.kind === "boss") {
+      finishExpedition(true);
+    } else {
+      advanceExpedition();
+    }
+  }
+
+  // How much fog a stop puts in front of the player. Kept small on purpose:
+  // one or two turns per hazard, two or three for elites and the boss.
+  function expeditionEnemyHp(option) {
+    const stage = state && state.expedition ? state.expedition.stage : 1;
+    if (option.kind === "boss") return 14 + Math.min(2, stage);
+    if (option.kind === "elite") return 10 + Math.min(5, stage);
+    // A first-ever run opens with a four-point hazard: one good hand clears it.
+    if (state && state.expeditionWins === 0) return 4;
+    return 6 + Math.min(4, stage);
+  }
+
+  function expeditionBattleIntent(kind, turn) {
+    if (kind === "boss") return turn % 2 === 0 ? 2 : 1;
+    if (kind === "elite") return turn % 3 === 0 ? 2 : 1;
+    return 1;
+  }
+
+  // Every card costs one lamp oil. Its numbers come from the same card data
+  // the route screen has always used, so the deck keeps its identity.
+  function expeditionBattleEffect(cardId, current) {
+    const card = EXP_CARDS[cardId];
+    if (!card) return { damage: 0, block: 0, heal: 0, supply: 0, flee: false };
     const match = current && card.tag !== "any" && card.tag === current.tag;
     const growth = card.growth && state.expedition ? state.expedition.delivered || 0 : 0;
-    return card.power + growth + (match ? 2 + (hasRelic("watch") ? 1 : 0) : 0);
-  }
-
-  function expeditionSelectedPower() {
-    const exp = state.expedition;
-    if (!exp || !exp.current) return 0;
-    return [...new Set(expSelection)].reduce(
-      (total, index) => total + expeditionCardPower(exp.hand[index], exp.current),
-      0
-    );
+    const base = card.power > 0 ? card.power + 1 : 0;
+    let damage = base + growth + (match ? 2 + (hasRelic("watch") ? 1 : 0) : 0);
+    let block = 0;
+    const heal = card.heal || 0;
+    const supply = card.supplyGain || 0;
+    if (card.shield) block += card.power > 0 ? 1 : 2;
+    if (heal > 0 && card.power === 0) damage = 0;
+    return { damage: Math.max(0, damage), block, heal, supply, flee: Boolean(card.skip) };
   }
 
   function expeditionOptionTag(option) {
@@ -4583,38 +4752,41 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
   function expeditionSnapshot() {
     const exp = state.expedition;
     if (!exp) return null;
-    if (
-      !exp.result &&
-      exp.current &&
-      (exp.current.kind === "hazard" || exp.current.kind === "boss" || exp.current.kind === "elite") &&
-      !exp.hand.length
-    ) {
-      expeditionDrawHand();
-    }
+    expeditionBattleEnsure();
 
-    const selected = [...new Set(expSelection)];
     const maxLetters = Math.max(expeditionMaxLetters(), exp.letters);
     const hearts =
       "♥".repeat(Math.max(0, exp.letters)) +
       "♡".repeat(Math.max(0, maxLetters - exp.letters));
     const current = exp.current;
-    const cards = exp.hand.map((cardId, index) => {
-      const card = EXP_CARDS[cardId];
-      return {
-        index,
-        id: cardId,
-        image: EXP_CARD_ART[cardId] || "",
-        name: card.name,
-        desc: card.desc,
-        power: expeditionCardPower(cardId, current),
-        match: Boolean(current && card.tag !== "any" && card.tag === current.tag),
-        selected: selected.includes(index),
-        disabled: (card.supplyCost || 0) > exp.supplies
-      };
-    });
-    const selectedCards = selected.map((index) => EXP_CARDS[exp.hand[index]]).filter(Boolean);
-    const hasDetour = selectedCards.some((card) => card.skip);
-    const hasShield = selectedCards.some((card) => card.shield);
+    const battle = exp.battle;
+    const cards = battle
+      ? battle.hand.map((cardId, index) => {
+          const card = EXP_CARDS[cardId];
+          const effect = expeditionBattleEffect(cardId, current);
+          const parts = [];
+          if (effect.damage) parts.push(`雾 -${effect.damage}`);
+          if (effect.block) parts.push(`护 ${effect.block}`);
+          if (effect.heal) parts.push(`信 +${effect.heal}`);
+          if (effect.supply) parts.push(`干粮 +${effect.supply}`);
+          if (effect.flee) parts.push("绕开这一站");
+          if (card.supplyCost) parts.push(`耗 ${card.supplyCost} 干粮`);
+          return {
+            index,
+            id: cardId,
+            image: EXP_CARD_ART[cardId] || "",
+            name: card.name,
+            desc: parts.join(" · ") || card.desc,
+            power: effect.damage,
+            damage: effect.damage,
+            match: Boolean(current && card.tag !== "any" && card.tag === current.tag),
+            disabled:
+              battle.energy < 1 ||
+              (card.supplyCost || 0) > exp.supplies ||
+              (Boolean(card.skip) && current.kind === "boss")
+          };
+        })
+      : [];
     const pips = Array.from({ length: 6 }, (_, index) => {
       const stage = index + 1;
       return {
@@ -4625,22 +4797,22 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     });
 
     const options = exp.options.map((option) => {
+      const travel = exp.supplies > 0 ? "干粮 -1" : "没干粮 · 丢 1 信";
       let note = "";
       if (option.kind === "hazard" || option.kind === "boss" || option.kind === "elite") {
-        note = `需要 ${option.need} 通行 · 回信 +${formatNumber(option.stamps)} 邮票 · +${option.ink} 墨点${option.kind === "elite" ? " · 胜后挑一张牌" : ""}`;
+        note = `雾 ${expeditionEnemyHp(option)} 点 · +${formatNumber(option.stamps)} 邮票 · ${travel}${option.kind === "elite" ? " · 挑牌" : ""}`;
       } else if (option.kind === "camp") {
-        note = "补信件 / 补干粮 / 加一张牌";
+        note = `补信件 / 干粮 / 挑牌 · ${travel}`;
       } else if (option.kind === "trade") {
-        note = "用邮票或墨点换补给";
+        note = `换补给 · ${travel}`;
       } else {
-        note = "会遇到一个人，做一次选择";
+        note = `做一次选择 · ${travel}`;
       }
-      const travel = exp.supplies > 0 ? "走这段：干粮 -1" : "没干粮：走这段会丢 1 封信";
       return {
         tag: expeditionOptionTag(option),
         title: option.title,
         desc: option.desc,
-        note: `${note} · ${travel}`
+        note
       };
     });
 
@@ -4685,7 +4857,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
             image: EXP_CARD_ART[cardId] || "",
             name: card.name,
             desc: card.desc,
-            power: card.power
+            power: card.power > 0 ? card.power + 1 : 0
           };
         })
       };
@@ -4725,8 +4897,9 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       stage: exp.stage,
       pips,
       hearts,
+      letters: exp.letters,
       supplies: exp.supplies,
-      deckCount: exp.deck.length + exp.hand.length + exp.discard.length,
+      deckCount: exp.deck.length,
       lootStamps: formatNumber(exp.result ? exp.result.stamps : exp.loot.stamps),
       lootInk: formatNumber(exp.result ? exp.result.ink : exp.loot.ink),
       log: exp.log.slice(0, 5),
@@ -4736,8 +4909,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
             kind: current.kind,
             tag: expeditionOptionTag(current),
             title: current.title,
-            desc: current.desc,
-            need: current.need
+            desc: current.desc
           }
         : null,
       camp:
@@ -4763,12 +4935,22 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       event,
       cardChoice,
       hand: cards,
-      selectedCount: selected.length,
-      selectionLimit: selectedCards.includes(EXP_CARDS.relay) ? 3 : 2,
-      selectedPower: expeditionSelectedPower(),
-      hasDetour,
-      hasShield,
-      canResolve: Boolean(cards.length && selected.length),
+      battle: battle
+        ? {
+            enemyHp: battle.enemyHp,
+            enemyMax: battle.enemyMax,
+            percent: Math.round((battle.enemyHp / Math.max(1, battle.enemyMax)) * 100),
+            intentAmount: battle.intentAmount,
+            turn: battle.turn,
+            energy: battle.energy,
+            energyMax: battle.energyMax,
+            block: battle.block,
+            tip:
+              exp.delivered === 0 && battle.turn === 1
+                ? "点一张牌出招；3 点灯油用完，就点「结束回合」。"
+                : ""
+          }
+        : null,
       result,
       confirmAbandon: expConfirmAbandon
     };
@@ -4787,8 +4969,8 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
         renderExpedition();
       },
       onOption: (index) => chooseExpeditionOption(index),
-      onCard: (index) => toggleExpeditionCard(index),
-      onResolve: () => resolveExpedition(),
+      onPlayCard: (index) => expeditionPlayCard(index),
+      onEndTurn: () => expeditionEndTurn(),
       onCamp: (choice) => expeditionCamp(choice),
       onTrade: (choice) => expeditionTrade(choice),
       onEvent: (index) => expeditionEventChoice(index),
@@ -4916,7 +5098,6 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
   function openExpeditionModal() {
     if (!state || !state.expedition) return;
     if (activeRoom !== "routes") navigateRoom("routes");
-    expSelection = [];
     expConfirmAbandon = false;
     if (!state.expedition.result) state.expedition.active = true;
     renderExpeditionScreen();
@@ -4948,9 +5129,9 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     exp.current = null;
     exp.options = [];
     exp.hand = [];
+    exp.battle = null;
     exp.discard = exp.discard;
     exp.cardChoice = null;
-    expSelection = [];
     if (exp.stage >= 6) {
       finishExpedition(true);
       return;
@@ -4981,159 +5162,21 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     exp.current = option;
     exp.options = [];
     exp.hand = [];
-    expSelection = [];
-    if ((option.kind === "hazard" || option.kind === "boss" || option.kind === "elite") && exp.needBonus) {
-      option.need = Math.max(1, option.need + exp.needBonus);
-      exp.needBonus = 0;
+    exp.battle = null;
+    if (option.kind === "hazard" || option.kind === "boss" || option.kind === "elite") {
+      expeditionBattleStart(option);
     }
-    if (option.kind === "hazard" || option.kind === "boss" || option.kind === "elite") expeditionDrawHand();
     saveGame();
     renderExpedition();
-  }
-
-  function toggleExpeditionCard(index) {
-    const exp = state.expedition;
-    if (!exp || !exp.current) return;
-    const card = EXP_CARDS[exp.hand[index]];
-    if (!card) return;
-    if ((card.supplyCost || 0) > exp.supplies) {
-      playDenySound();
-      return;
-    }
-    const existing = expSelection.indexOf(index);
-    if (existing >= 0) {
-      expSelection.splice(existing, 1);
-    } else {
-      const hasRelay =
-        exp.hand[index] === "relay" ||
-        expSelection.some((slot) => exp.hand[slot] === "relay");
-      const limit = hasRelay ? 3 : 2;
-      if (expSelection.length >= limit) expSelection.shift();
-      expSelection.push(index);
-    }
-    renderExpedition();
-  }
-
-  function resolveExpedition() {
-    const exp = state.expedition;
-    if (!exp || !exp.current || !exp.hand.length) {
-      if (exp && exp.current) {
-        expeditionSpendLetter("背囊空了，你硬着头皮走，丢了一封信。");
-        if (exp.letters <= 0 || exp.current.kind === "boss") finishExpedition(false);
-        else advanceExpedition();
-      }
-      return;
-    }
-    const current = exp.current;
-    const selected = [...new Set(expSelection)].map((index) => exp.hand[index]).filter(Boolean);
-    if (!selected.length) return;
-    const cards = selected.map((id) => EXP_CARDS[id]);
-    if (current.kind === "boss" && cards.some((card) => card.skip)) {
-      playDenySound();
-      showToast("终点的路障绕不过去，换一张牌吧。", 2800);
-      return;
-    }
-    const supplyCost = cards.reduce((total, card) => total + (card.supplyCost || 0), 0);
-    if (supplyCost > exp.supplies) {
-      playDenySound();
-      showToast("干粮不够，换一张牌吧。", 2600);
-      return;
-    }
-    exp.supplies -= supplyCost;
-    exp.discard.push(...exp.hand);
-    exp.hand = [];
-    expSelection = [];
-
-    const heal = cards.reduce((total, card) => total + (card.heal || 0), 0);
-    if (heal > 0) {
-      const before = exp.letters;
-      exp.letters = Math.min(expeditionMaxLetters(), exp.letters + heal);
-      if (exp.letters > before) {
-        expeditionLog(`热水壶暖了暖手，补回 ${exp.letters - before} 封信。`);
-      }
-    }
-
-    const supplyGain = cards.reduce((total, card) => total + (card.supplyGain || 0), 0);
-    if (supplyGain > 0) {
-      const before = exp.supplies;
-      exp.supplies = Math.min(9, exp.supplies + supplyGain);
-      if (exp.supplies > before) {
-        expeditionLog(`你补了 ${exp.supplies - before} 份干粮。`);
-      }
-    }
-
-    if (cards.some((card) => card.scout)) {
-      exp.needBonus = -1;
-      expeditionLog("你在地图上标出一条近路：下一段需求 -1。");
-    }
-
-    const detour = cards.some((card) => card.skip);
-    if (detour) {
-      expeditionLog(`你绕开了${current.title}，多走了几里路。`);
-      if (current.kind === "boss") {
-        finishExpedition(false);
-      } else {
-        advanceExpedition();
-      }
-      return;
-    }
-
-    const shield = cards.some((card) => card.shield);
-    const power = selected.reduce(
-      (total, id) => total + expeditionCardPower(id, current),
-      0
-    );
-
-    if (power >= current.need) {
-      exp.delivered = (exp.delivered || 0) + 1;
-      exp.loot.stamps += current.stamps || 0;
-      exp.loot.ink += current.ink || 0;
-      const gainedMaterials = expeditionMaterialGain(current);
-      Object.entries(gainedMaterials).forEach(([id, quantity]) => {
-        exp.loot.materials[id] = Math.min(99, (exp.loot.materials[id] || 0) + quantity);
-      });
-      const materialText = materialGainText(gainedMaterials);
-      expeditionLog(`投递成功：${current.title}，+${formatNumber(current.stamps || 0)} 邮票、+${current.ink || 0} 墨点${materialText ? `、${materialText}` : ""}。`);
-      if (current.kind === "elite") {
-        exp.cardChoice = { source: "elite", options: expeditionCardChoiceOptions() };
-        expeditionLog("旧路尽头有一只没人认领的邮袋。");
-        saveGame();
-        renderExpedition();
-        return;
-      }
-      if (current.kind === "boss") {
-        finishExpedition(true);
-      } else {
-        advanceExpedition();
-      }
-      return;
-    }
-
-    if (!shield) {
-      expeditionSpendLetter(`${current.title}没过去，丢了一封信。`);
-    } else {
-      expeditionLog(`${current.title}没过去，护信保住了信袋。`);
-    }
-    if (exp.letters <= 0) {
-      finishExpedition(false);
-    } else if (current.kind === "boss") {
-      expeditionLog("终点的灯还亮着，你还有一次机会。");
-      exp.hand = [];
-      expSelection = [];
-      expeditionDrawHand();
-      saveGame();
-      renderExpedition();
-    } else {
-      advanceExpedition();
-    }
   }
 
   function expeditionCamp(choice) {
     const exp = state.expedition;
     if (!exp || !exp.current) return;
     if (choice === "heal") {
-      exp.letters = Math.min(expeditionMaxLetters(), exp.letters + 1);
-      expeditionLog("你在营地睡了一会儿，补回 1 封信。");
+      const before = exp.letters;
+      exp.letters = Math.min(expeditionMaxLetters(), exp.letters + 2);
+      expeditionLog(`你在营地睡了一会儿，补回 ${exp.letters - before} 封信。`);
     } else if (choice === "supply") {
       exp.supplies = Math.min(9, exp.supplies + 2);
       expeditionLog("你在营地补了 2 份干粮。");
@@ -5218,6 +5261,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
   function finishExpedition(success) {
     const exp = state.expedition;
     if (!exp || exp.result) return;
+    exp.battle = null;
     const ratio = success ? 1 : 0.3;
     // Active expeditions pay a production stipend so late-game runs stay worth
     // the minutes they take; failure still salvages 30% of the total.

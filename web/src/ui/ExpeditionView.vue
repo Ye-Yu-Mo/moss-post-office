@@ -67,7 +67,7 @@
               <img v-if="card.image" class="exp-card-art" :src="card.image" alt="" loading="lazy" decoding="async">
               <span class="exp-card-name">{{ card.name }}</span>
               <small>{{ card.desc }}</small>
-              <b>+{{ card.power }}</b>
+              <b>{{ card.power ? `-${card.power}` : "辅" }}</b>
             </button>
           </div>
           <p class="exp-hint">{{ snapshot.cardChoice.hint }}</p>
@@ -99,7 +99,7 @@
           <p>火升起来了。你可以在天亮前做一件事。</p>
           <div class="exp-choices">
             <button class="exp-choice" type="button" :disabled="snapshot.camp.healDisabled" @click="handlers.onCamp('heal')">
-              <b>补 1 封信</b><span>信件 {{ snapshot.camp.letters }} / {{ snapshot.camp.maxLetters }}{{ snapshot.camp.healDisabled ? " · 已经满了" : "" }}</span>
+              <b>补 2 封信</b><span>信件 {{ snapshot.camp.letters }} / {{ snapshot.camp.maxLetters }}{{ snapshot.camp.healDisabled ? " · 已经满了" : "" }}</span>
             </button>
             <button class="exp-choice" type="button" :disabled="snapshot.camp.supplyDisabled" @click="handlers.onCamp('supply')">
               <b>补 2 份干粮</b><span>干粮 {{ snapshot.camp.supplies }}{{ snapshot.camp.supplyDisabled ? " · 背不动了" : "" }}</span>
@@ -151,48 +151,54 @@
         </div>
       </template>
 
-      <template v-else>
-        <div class="exp-encounter">
-          <span class="exp-tag">{{ snapshot.current.tag }} · 需要 {{ snapshot.current.need }}</span>
-          <h4>{{ snapshot.current.title }}</h4>
+      <template v-else-if="snapshot.battle">
+        <div class="exp-encounter exp-battle">
+          <div class="exp-battle-head">
+            <div>
+              <span class="exp-tag">{{ snapshot.current.tag }}</span>
+              <h4>{{ snapshot.current.title }}</h4>
+            </div>
+            <span class="exp-intent">下一击 -{{ snapshot.battle.intentAmount }} 信</span>
+          </div>
           <p>{{ snapshot.current.desc }}</p>
+          <div
+            class="exp-enemy-hp"
+            role="img"
+            :aria-label="`雾还剩 ${snapshot.battle.enemyHp} / ${snapshot.battle.enemyMax}`"
+          >
+            <i :style="{ width: snapshot.battle.percent + '%' }"></i>
+          </div>
+          <div class="exp-battle-bar">
+            <span class="exp-hearts" :aria-label="`信件 ${snapshot.letters}`">{{ snapshot.hearts }}</span>
+            <span class="exp-energy" role="img" :aria-label="`灯油 ${snapshot.battle.energy} / ${snapshot.battle.energyMax}`">
+              <i v-for="n in snapshot.battle.energyMax" :key="n" :class="{ 'is-lit': n <= snapshot.battle.energy }"></i>
+            </span>
+            <span v-if="snapshot.battle.block" class="exp-block">护 {{ snapshot.battle.block }}</span>
+            <span class="exp-turn">第 {{ snapshot.battle.turn }} 回合</span>
+          </div>
           <div v-if="snapshot.hand.length" class="exp-hand">
             <button
               v-for="card in snapshot.hand"
               :key="card.index"
               class="exp-card"
-              :class="{ 'is-selected': card.selected, 'is-match': card.match }"
+              :class="{ 'is-match': card.match }"
               type="button"
               :disabled="card.disabled"
-              @click="handlers.onCard(card.index)"
+              @click="handlers.onPlayCard(card.index)"
             >
               <img v-if="card.image" class="exp-card-art" :src="card.image" alt="" loading="lazy" decoding="async">
               <span class="exp-card-name">{{ card.name }}</span>
               <small>{{ card.desc }}</small>
-              <b>+{{ card.power }}</b>
+              <b>{{ card.damage ? `-${card.damage}` : "辅" }}</b>
             </button>
           </div>
-          <p v-else class="exp-empty">背囊空了，只能硬着头皮往前走。</p>
-          <div class="exp-total">
-            <template v-if="snapshot.hasDetour && snapshot.current.kind === 'boss'">终点不能绕路，请取消「绕路」</template>
-            <template v-else-if="snapshot.hasDetour">绕路：跳过这处路障，耗 1 份干粮</template>
-            <template v-else>
-              已选 {{ snapshot.selectedCount }} / {{ snapshot.selectionLimit }} · 通行 <b>{{ snapshot.selectedPower }}</b> / {{ snapshot.current.need }}<template v-if="snapshot.hasShield"> · 护信生效</template>
-            </template>
-          </div>
-          <button
-            v-if="snapshot.hand.length"
-            class="exp-primary"
-            type="button"
-            :disabled="!snapshot.canResolve"
-            @click="handlers.onResolve"
-          >{{ snapshot.hasDetour && snapshot.current.kind !== 'boss' ? "绕路前进" : "投递这封信" }}</button>
-          <template v-if="snapshot.hand.length">
-            <p class="exp-hint">同类牌有额外加成；“护信”失败时保住一封信；“绕路”直接跳过路障，但耗 1 份干粮，终点前不能用。</p>
-          </template>
-          <template v-else>
-            <button class="exp-primary exp-danger" type="button" @click="handlers.onResolve">硬着头皮走</button>
-          </template>
+          <p v-else class="exp-empty">背囊空了。点「结束回合」硬撑过去。</p>
+          <button class="exp-primary" type="button" @click="handlers.onEndTurn">结束回合</button>
+          <p class="exp-hint">{{ snapshot.battle.tip || "点牌出招，把雾打散就能前进。" }}</p>
+          <details class="exp-rules">
+            <summary>怎么打</summary>
+            <p>每回合 3 点灯油，每张牌 1 点。点「结束回合」后雾会扑回来；「护」能挡住伤害。把雾打到 0 就过站。</p>
+          </details>
         </div>
       </template>
     </div>

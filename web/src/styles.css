@@ -4866,6 +4866,20 @@ h3 {
   }
 }
 
+@media (max-width: 560px) {
+  .exp-hand {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .exp-options {
+    grid-template-columns: 1fr;
+  }
+
+  .exp-card-art {
+    height: 62px;
+  }
+}
+
 .exp-card small {
   color: var(--muted);
   font-size: 8px;
@@ -4917,6 +4931,97 @@ h3 {
   color: var(--ink);
   font-family: var(--font-data);
   font-size: 12px;
+}
+
+.exp-battle-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.exp-intent {
+  flex: none;
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--berry) 40%, var(--line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--berry) 9%, var(--paper));
+  color: var(--berry-deep);
+  font-family: var(--font-data);
+  font-size: 8.5px;
+  white-space: nowrap;
+}
+
+.exp-enemy-hp {
+  height: 9px;
+  margin: 7px 0 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--berry) 12%, var(--paper-3));
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+
+.exp-enemy-hp i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--berry), var(--berry-light));
+  transition: width 180ms ease;
+}
+
+.exp-battle-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-family: var(--font-data);
+  font-size: 9px;
+}
+
+.exp-energy {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.exp-energy i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--butter-deep) 22%, var(--paper-3));
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.exp-energy i.is-lit {
+  background: var(--butter-deep);
+  box-shadow: 0 0 5px color-mix(in srgb, var(--butter-deep) 55%, transparent);
+}
+
+.exp-block {
+  color: var(--moss-deep);
+  font-weight: 700;
+}
+
+.exp-turn {
+  margin-left: auto;
+}
+
+.exp-rules {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 8.5px;
+}
+
+.exp-rules summary {
+  color: var(--moss-deep);
+  cursor: pointer;
+}
+
+.exp-rules p {
+  margin: 4px 0 0;
+  line-height: 1.6;
 }
 
 .exp-primary,
