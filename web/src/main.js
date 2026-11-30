@@ -4456,7 +4456,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
         stamps: 300
       });
     } else {
-      const stamps = Math.round(rate * 8 + 200);
+      const stamps = Math.round(rate * 30 + 200);
       rewards.push({
         type: "supply",
         id: "bundle",
@@ -5135,8 +5135,12 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     const exp = state.expedition;
     if (!exp || exp.result) return;
     const ratio = success ? 1 : 0.3;
-    const stamps = Math.floor(exp.loot.stamps * ratio);
+    // Active expeditions pay a production stipend so late-game runs stay worth
+    // the minutes they take; failure still salvages 30% of the total.
+    const stipend = success ? Math.round(baseRate() * (60 + (exp.stage || 1) * 8)) : 0;
+    const stamps = Math.floor((exp.loot.stamps + stipend) * ratio);
     const ink = Math.floor(exp.loot.ink * ratio);
+    if (stipend) expeditionLog(`把这一趟的邮袋换成 ${formatNumber(stipend)} 张邮票的补贴。`);
     const moon = success ? 1 : 0;
     const materials = success ? { ...exp.loot.materials } : {};
     if (success) {
@@ -5669,6 +5673,10 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       return;
     }
     const rewards = result.rewards;
+    // Active tower defense should not be pocket change next to idle income:
+    // pay roughly 45-135 seconds of current production on a win.
+    const stipend = Math.round(baseRate() * (45 + result.level * 3));
+    rewards.stamps += stipend;
     addStamps(rewards.stamps);
     addInk(rewards.ink);
     state.materials.paper = Math.min(
@@ -5700,7 +5708,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       flushNightMedals();
     }
     showToast(
-      `第 ${result.level} 夜守住了，带回 ${formatNumber(rewards.stamps)} 张邮票和 ${talentPoints} 点守夜天赋。`,
+      `第 ${result.level} 夜守住了，带回 ${formatNumber(rewards.stamps)} 张邮票（含守夜补贴）和 ${talentPoints} 点守夜天赋。`,
       4600
     );
   }
@@ -7071,7 +7079,9 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       "集邮册会记录特别的小事。每贴上一枚纪念邮票，所有产出永久再多一点。",
       "偶尔会飘来闪光的信。离开时小邮差仍会送信，收益默认按一半计算，最多两小时；月光树能延长它。",
       "邮册会自动合上并保存。手机端直接点舞台上的大蜡封即可；没有额外的快捷盖戳入口。",
-      "邮路还能延伸到雾湖之外：随机地图、邮差牌、信件与干粮。失败只丢这一趟，奖励和月光邮戳会回流邮局。"
+      "邮路还能延伸到雾湖之外：随机地图、邮差牌、信件与干粮。失败只丢这一趟，奖励和月光邮戳会回流邮局。",
+      "守夜和远行会按你当前的产出给一份补贴，越到后期越值得亲自去一趟。",
+      "离开超过 5 分钟再回来，会收到一张小邮差小结：离线和邮袋都算在里面。"
     ];
     openInfoModal({
       title: "怎么经营一间苔藓邮局",
@@ -8581,16 +8591,23 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
   }
 
   function grantAwayEarnings(seconds, options = {}) {
-    if (!state || !Number.isFinite(seconds) || seconds <= 0) return;
+    if (!state || !Number.isFinite(seconds) || seconds <= 0) return null;
     const cap = offlineCap();
     const capped = Math.min(seconds, cap);
     const gain = baseRate() * capped * offlineRate();
-    if (gain < 1) return;
+    if (gain < 1) return null;
 
     addStamps(gain);
     updateGoals();
     refreshLive();
-    if (options.announce === false) return;
+    const info = {
+      seconds,
+      capped,
+      cappedBy: seconds > cap ? cap : 0,
+      gain,
+      source: options.source || ""
+    };
+    if (options.announce === false) return info;
 
     const when = options.source === "stall"
       ? `刚才的 ${formatDuration(seconds)}`
@@ -8598,6 +8615,44 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
         ? `你不在的 ${Math.round(cap / 3600)} 小时里`
         : `你离开的 ${formatDuration(seconds)}里`;
     showToast(`${when}，小邮差送出了 ${formatNumber(gain)}张邮票。`, 6600);
+    return info;
+  }
+
+  function showReturnSummary(info) {
+    if (!info || !state || els.modal.hidden === false) return;
+    const ready = state.readyTrips.length;
+    const awayText = info.cappedBy
+      ? `你离开了 ${formatDuration(info.seconds)}，离线收益按 ${formatDuration(info.cappedBy)} 封顶`
+      : `你离开了 ${formatDuration(info.seconds)}`;
+    const blocks = [
+      {
+        type: "p",
+        runs: [
+          { t: `${awayText}。小邮差送出了 ` },
+          { t: `${formatNumber(info.gain)} 张邮票`, strong: true },
+          { t: "。" }
+        ]
+      }
+    ];
+    if (ready) {
+      blocks.push({
+        type: "p",
+        runs: [{ t: `邮路上还有 ${ready} 个邮袋等你取回。` }]
+      });
+    }
+    const weather = currentWeather();
+    blocks.push({
+      type: "p",
+      runs: [{ t: `现在镇上：${weather.label}。` }]
+    });
+    openInfoModal({
+      title: "你回来了",
+      kicker: "苔藓邮局 · 收信",
+      showCancel: false,
+      confirmLabel: ready ? "去邮路取邮袋" : "知道啦",
+      blocks,
+      action: ready ? () => navigateRoom("routes") : null
+    });
   }
 
   function handleTabKeydown(event) {
@@ -8806,7 +8861,10 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       refreshWeather(false);
       if (goldenVisible && away > 20) hideGoldenLetter();
       if (away > 60) {
-        grantAwayEarnings(away);
+        const returnInfo = grantAwayEarnings(away);
+        if (returnInfo && away >= 300) {
+          window.setTimeout(() => showReturnSummary(returnInfo), 350);
+        }
         if (!goldenVisible) scheduleGolden(35, 70);
       }
       completeTrips(false);
@@ -8967,7 +9025,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     switchTab("posties");
     refreshWeather(false, { persist: false });
 
-    if (bootAway > 60) grantAwayEarnings(bootAway);
+    const bootReturnInfo = bootAway > 60 ? grantAwayEarnings(bootAway) : null;
 
     state.lastSeen = Date.now();
     updateGoals();
@@ -8977,6 +9035,9 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     saveGame();
     initCloud();
     initRoomShell();
+    if (bootReturnInfo && bootReturnInfo.seconds >= 300) {
+      window.setTimeout(() => showReturnSummary(bootReturnInfo), 600);
+    }
 
     if (document.hidden) hiddenAt = Date.now();
 
