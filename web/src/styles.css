@@ -6236,6 +6236,36 @@ h3 {
   filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.45));
 }
 
+.nw-unit-sprite {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-repeat: no-repeat;
+  background-size: 400% 100%;
+  background-position: 0% 50%;
+  animation: nw-unit-sway 2.4s steps(4) infinite;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
+}
+
+.nw-unit.is-fusion .nw-unit-sprite {
+  animation-duration: 1.9s;
+}
+
+@keyframes nw-unit-sway {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 100% 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nw-unit-sprite {
+    animation: none;
+  }
+}
+
 .nw-enemy-sprite {
   display: block;
   width: 1.7em;

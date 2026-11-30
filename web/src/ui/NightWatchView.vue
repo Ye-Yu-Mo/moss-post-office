@@ -119,7 +119,13 @@
         >
           <span v-if="cell.blocked" class="nw-blocked" aria-hidden="true" v-html="icons.mist || ''"></span>
           <span v-else-if="cell.tower" class="nw-unit" :class="{ 'is-fusion': cell.tower.fusion, 'is-tier2': cell.tower.tier >= 2, 'is-aura': cell.tower.aura }">
-            <span class="nw-unit-icon" v-html="icons[cell.tower.icon] || ''"></span>
+            <span
+              v-if="towerSprites[cell.tower.type]"
+              class="nw-unit-icon nw-unit-sprite"
+              :style="{ backgroundImage: `url(${towerSprites[cell.tower.type]})` }"
+              aria-hidden="true"
+            ></span>
+            <span v-else class="nw-unit-icon" v-html="icons[cell.tower.icon] || ''"></span>
             <i class="nw-unit-hp"><i :style="{ width: cell.tower.percent + '%' }"></i></i>
           </span>
         </button>
@@ -257,6 +263,16 @@ const enemySprites = {
   locker: "/assets/enemy-locker.webp",
   fogmother: "/assets/enemy-fogmother.webp"
 };
+
+const towerSprites = Object.fromEntries(
+  [
+    "letter", "stamp", "vine", "inkberry", "starchild", "mooncap",
+    "windbell", "rainberry", "sunlamp", "belltower",
+    "doubleletter", "postcannon", "goldstamp", "inklight", "moontide",
+    "gust", "poisonink", "beacon", "bellmoon", "nightcannon", "inksea",
+    "moonwall", "goldvault", "starburst"
+  ].map((id) => [id, `/assets/tower-${id}.webp`])
+);
 
 const shovel = ref(false);
 const resultBox = ref(null);

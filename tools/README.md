@@ -61,3 +61,5 @@ python3 tools/sprite_sheet.py \
 
 - `web/public/assets/snail-walk.webp`：镇口 4 帧蜗牛吉祥物。
 - `web/public/assets/enemy-*.webp`：13 种守夜影子的 4 帧 sheet（雾团/湿信/墨鬼/夜蛾/分裂墨团/鼓手/夜鼠/夜班车/灯萤/湿毯/墨母/锁门人/雾母），在战斗里用 `steps()` 播放。
+
+- `web/public/assets/tower-*.webp`：10 种植物 + 14 种融合体的 4 帧待机动画，战斗里用 `steps()` 播放。
