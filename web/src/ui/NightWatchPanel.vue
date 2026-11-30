@@ -1,5 +1,6 @@
 <template>
   <div v-if="snapshot" class="nw-panel">
+    <img class="room-strip" src="/assets/night-hero.webp" alt="" loading="lazy" decoding="async">
     <div class="nw-view-switch" role="tablist" aria-label="守夜视图">
       <button
         id="nw-tab-watch"

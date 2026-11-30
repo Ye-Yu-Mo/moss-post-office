@@ -9,7 +9,17 @@
         type="button"
         :disabled="snapshot.sending"
         @click.stop="$emit('send', template.id)"
-      >{{ template.text }}</button>
+      >
+        <img
+          v-if="template.image"
+          class="town-template-art"
+          :src="template.image"
+          alt=""
+          loading="lazy"
+          decoding="async"
+        >
+        <span>{{ template.text }}</span>
+      </button>
     </div>
     <p id="postcardStatus" class="account-status">{{ snapshot.status }}</p>
     <button class="link-btn" type="button" @click.stop="$emit('back')">回镇口</button>

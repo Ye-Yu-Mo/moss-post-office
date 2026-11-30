@@ -50,7 +50,23 @@
             class="postcard-slot"
             :class="{ 'is-collected': bot.collected }"
           >
-            <span v-if="bot.collected" class="postcard-art postcard-art-icon" aria-hidden="true" v-html="bot.icon"></span>
+            <img
+              v-if="bot.collected && bot.image"
+              class="postcard-art postcard-photo"
+              :src="bot.image"
+              alt=""
+              loading="lazy"
+              decoding="async"
+            >
+            <span v-else-if="bot.collected" class="postcard-art postcard-art-icon" aria-hidden="true" v-html="bot.icon"></span>
+            <img
+              v-else-if="bot.image"
+              class="postcard-art postcard-photo is-uncollected"
+              :src="bot.image"
+              alt=""
+              loading="lazy"
+              decoding="async"
+            >
             <div class="postcard-slot-top">
               <b>{{ bot.name }}</b>
               <span>{{ bot.serialText || bot.title }}</span>

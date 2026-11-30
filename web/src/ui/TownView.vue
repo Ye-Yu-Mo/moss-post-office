@@ -1,5 +1,6 @@
 <template>
   <div class="town-box">
+    <img class="room-strip" src="/assets/town-strip.webp" alt="" loading="lazy" decoding="async">
     <div class="town-head">
       <p class="town-lead">镇口的邮差会互寄明信片。真人玩家和 NPC 都会回信，每天最多寄 5 张。</p>
       <button class="link-btn" type="button" @click="onRefresh">刷新</button>
@@ -72,6 +73,14 @@
           class="town-mail-card"
           :class="{ 'is-bot': card.sender_kind === 'bot' }"
         >
+          <img
+            v-if="cardArt(card)"
+            class="town-mail-art"
+            :src="cardArt(card)"
+            alt=""
+            loading="lazy"
+            decoding="async"
+          >
           <div class="town-mail-top">
             <b>{{ card.sender }}</b>
             <span>{{ card.sender_kind === "bot" ? "镇上的邮差" : "路过的邮差" }}</span>
@@ -105,7 +114,15 @@
         >
           <div class="town-player-copy">
             <div class="town-player-name">
-              <span v-html="avatar(player.name)"></span>
+              <img
+                v-if="botAvatar(player.id)"
+                class="town-avatar-img"
+                :src="botAvatar(player.id)"
+                alt=""
+                loading="lazy"
+                decoding="async"
+              >
+              <span v-else v-html="avatar(player.name)"></span>
               <b>{{ player.name }}</b>
               <span v-if="player.kind === 'bot'" class="town-npc">NPC</span>
               <span v-if="isSelf(player)" class="town-self">我</span>
@@ -167,6 +184,14 @@ function time(value) {
 }
 function avatar(name) {
   return props.helpers.avatarFor(name);
+}
+function botAvatar(id) {
+  return props.helpers.botAvatarFor ? props.helpers.botAvatarFor(id) : "";
+}
+function cardArt(card) {
+  return props.helpers.postcardArtFor
+    ? props.helpers.postcardArtFor(card.template, card.sender_id || "")
+    : "";
 }
 function giftLabel(kind, amount) {
   if (kind === "ink") return `墨点×${amount}`;

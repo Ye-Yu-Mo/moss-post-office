@@ -391,6 +391,35 @@ const ENEMIES = {
     unlockNight: 8,
     desc: "不撞门板，专偷灯油。"
   },
+  lanternfly: {
+    name: "灯萤",
+    icon: "star",
+    hp: 62,
+    speed: 0.7,
+    damage: 10,
+    flying: true,
+    unlockNight: 9,
+    desc: "追着灯光飞，很快，墙拦不住。"
+  },
+  wetblanket: {
+    name: "湿毯",
+    icon: "mist",
+    hp: 330,
+    speed: 0.16,
+    damage: 24,
+    unlockNight: 10,
+    desc: "又厚又慢，像一床吸满雾的毯子。"
+  },
+  inkmother: {
+    name: "墨母",
+    icon: "seal",
+    hp: 270,
+    speed: 0.2,
+    damage: 18,
+    split: true,
+    unlockNight: 12,
+    desc: "倒下时裂成两只更黏的小墨点。"
+  },
   bus: {
     name: "夜班车",
     icon: "van",
@@ -400,6 +429,26 @@ const ENEMIES = {
     boss: true,
     unlockNight: 5,
     desc: "每 5 夜的最后一波，很厚。"
+  },
+  locker: {
+    name: "锁门人",
+    icon: "mailbox",
+    hp: 860,
+    speed: 0.11,
+    damage: 64,
+    boss: true,
+    unlockNight: 10,
+    desc: "第 10 夜的守门影子，专挑门闩下手。"
+  },
+  fogmother: {
+    name: "雾母",
+    icon: "mist",
+    hp: 980,
+    speed: 0.09,
+    damage: 70,
+    boss: true,
+    unlockNight: 20,
+    desc: "第 20 夜的雾心，走得很慢，但很沉。"
   }
 };
 
@@ -478,7 +527,10 @@ const BOONS = [
   { id: "drip", name: "细流", icon: "rain", desc: "本夜灯油自然增长 +0.6/秒。" },
   { id: "base", name: "门闩加固", icon: "mailbox", desc: "门板恢复 20 点（不超过上限）。" },
   { id: "cool", name: "顺笔", icon: "wind", desc: "本夜植物冷却 -10%。" },
-  { id: "slow", name: "拦路雾", icon: "mist", desc: "本夜影子移速 -8%。" }
+  { id: "slow", name: "拦路雾", icon: "mist", desc: "本夜影子移速 -8%。" },
+  { id: "reserve", name: "加厚门板", icon: "mailbox", desc: "门板恢复 35 点（不超过上限）。" },
+  { id: "longlight", name: "长明灯", icon: "seal", desc: "本夜植物伤害 +25%。" },
+  { id: "stillwind", name: "静风", icon: "mist", desc: "本夜影子移速 -15%。" }
 ];
 
 // 每天（本地时间）一条，按日序号散列；同一天刷新页面不会变。
@@ -662,15 +714,22 @@ export function createNightWatch({
     for (let i = 0; i < count; i += 1) {
       const roll = rng();
       let type = "fog";
-      if (nightLevel >= 8 && roll < 0.08) type = "rat";
-      else if (nightLevel >= 6 && roll < 0.18) type = "drum";
-      else if (nightLevel >= 4 && roll < 0.3) type = "split";
-      else if (nightLevel >= 3 && roll < 0.44) type = "moth";
-      else if (nightLevel >= 2 && roll < 0.58) type = "ink";
-      else if (index >= 1 && roll < 0.78) type = "damp";
+      if (nightLevel >= 12 && roll < 0.05) type = "inkmother";
+      else if (nightLevel >= 10 && roll < 0.13) type = "wetblanket";
+      else if (nightLevel >= 9 && roll < 0.22) type = "lanternfly";
+      else if (nightLevel >= 8 && roll < 0.3) type = "rat";
+      else if (nightLevel >= 6 && roll < 0.38) type = "drum";
+      else if (nightLevel >= 4 && roll < 0.48) type = "split";
+      else if (nightLevel >= 3 && roll < 0.58) type = "moth";
+      else if (nightLevel >= 2 && roll < 0.68) type = "ink";
+      else if (index >= 1 && roll < 0.82) type = "damp";
       list.push(type);
     }
-    if (nightLevel % 5 === 0 && index === waveTotal - 1) list.push("bus");
+    if (nightLevel % 5 === 0 && index === waveTotal - 1) {
+      const boss =
+        nightLevel % 20 === 0 ? "fogmother" : nightLevel % 10 === 0 ? "locker" : "bus";
+      list.push(boss);
+    }
     const gap = Math.max(1.15, 2.5 - nightLevel * 0.06 - index * 0.05);
     return list.map((type, i) => ({ type, at: 1.8 + i * gap }));
   }
@@ -698,8 +757,11 @@ export function createNightWatch({
     else if (id === "power") boonDamage *= 1.15;
     else if (id === "drip") boonDrip += 0.6;
     else if (id === "base") baseHp = Math.min(baseMax, baseHp + 20);
+    else if (id === "reserve") baseHp = Math.min(baseMax, baseHp + 35);
     else if (id === "cool") boonCooldown = Math.max(0.6, boonCooldown * 0.9);
     else if (id === "slow") boonSpeed = Math.max(0.6, boonSpeed * 0.92);
+    else if (id === "longlight") boonDamage *= 1.25;
+    else if (id === "stillwind") boonSpeed = Math.max(0.5, boonSpeed * 0.85);
     else return { ok: false, code: "unknown" };
     boonChosen = true;
     breakClock = Math.min(breakClock, 1.8);

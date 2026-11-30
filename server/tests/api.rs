@@ -543,6 +543,16 @@ async fn social_square_postcards_and_bots() {
         .unwrap();
     assert_eq!(response.status(), StatusCode::OK);
     assert_eq!(json_body(response).await["reply"], true);
+    let response = app
+        .clone()
+        .oneshot(auth_request("GET", "/v1/postcards", alice_token))
+        .await
+        .unwrap();
+    let mailed = json_body(response).await;
+    assert!(mailed["cards"].as_array().unwrap().iter().any(|card| card["template"]
+        .as_str()
+        .map(|template| template.starts_with("reply_b_moss_"))
+        .unwrap_or(false)));
 
     // Five sends per rolling day.
     for _ in 0..3 {
@@ -752,7 +762,7 @@ async fn garden_harvest_and_friend_steal() {
         .await
         .unwrap();
     assert_eq!(response.status(), StatusCode::OK);
-    assert_eq!(json_body(response).await["reward"]["amount"], 3);
+    assert_eq!(json_body(response).await["reward"]["amount"], 2);
 
     let response = app
         .clone()
@@ -898,12 +908,12 @@ async fn garden_harvest_and_friend_steal() {
         .as_array()
         .unwrap()
         .iter()
-        .any(|stat| stat["crop"] == "letter" && stat["harvests"] == 1));
+        .any(|stat| stat["crop"] == "dewgrass" && stat["harvests"] == 1));
     assert!(garden["crop_stats"]
         .as_array()
         .unwrap()
         .iter()
-        .any(|stat| stat["crop"] == "stamp" && stat["stolen"] == 1));
+        .any(|stat| stat["crop"] == "buttoncap" && stat["stolen"] == 1));
     assert_eq!(garden["visitors"][0]["action"], "steal");
     assert_eq!(garden["visitors"][0]["actor_name"], "gardener_bob");
 
@@ -1163,8 +1173,8 @@ async fn daily_garden_quest_harvest_and_claim() {
     assert_eq!(quest["claimed"], false);
     let crop = quest["crop"].as_str().unwrap();
     let plot = match crop {
-        "letter" => 0,
-        "stamp" => 1,
+        "dewgrass" => 0,
+        "buttoncap" => 1,
         _ => 2,
     };
 

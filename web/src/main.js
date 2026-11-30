@@ -257,11 +257,49 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
   ];
 
   const POSTCARD_TEMPLATES = [
-    { id: "hello", text: "今天邮局门口的苔藓又绿了一点。" },
-    { id: "weather", text: "雾湖今天很轻，信都顺利上路了。" },
-    { id: "route", text: "替你留意了星港的夜班车，没有晚点。" },
-    { id: "star", text: "月亮出来的时候，替你把最后一张邮票盖好了。" }
+    { id: "hello", text: "今天邮局门口的苔藓又绿了一点。", art: "hello" },
+    { id: "weather", text: "雾湖今天很轻，信都顺利上路了。", art: "weather" },
+    { id: "route", text: "替你留意了星港的夜班车，没有晚点。", art: "route" },
+    { id: "star", text: "月亮出来的时候，替你把最后一张邮票盖好了。", art: "star" },
+    { id: "quiet", text: "今天邮局很安静，只有翻信纸的声音。", art: "garden" },
+    { id: "tea", text: "泡了一杯苔藓茶，替你留了一口。", art: "garden" },
+    { id: "stamp", text: "新到一版邮票，图案是小蜗牛。", art: "hello" },
+    { id: "rain", text: "雨点敲在窗上，像有人在轻轻敲门。", art: "weather" },
+    { id: "moon", text: "月亮把邮局照得很亮，今晚不用点灯。", art: "star" },
+    { id: "garden", text: "后院的信叶长高了，替你浇过水。", art: "garden" },
+    { id: "night", text: "夜班车经过镇口，我替你挥了挥手。", art: "night" },
+    { id: "thanks", text: "谢谢你上次的回信，我把它夹在邮册里。", art: "hello" }
   ];
+
+  const POSTCARD_ART = {
+    hello: "/assets/postcard-hello.webp",
+    weather: "/assets/postcard-weather.webp",
+    route: "/assets/postcard-route.webp",
+    star: "/assets/postcard-star.webp",
+    garden: "/assets/postcard-garden.webp",
+    night: "/assets/postcard-night.webp"
+  };
+
+  const BOT_AVATARS = {
+    b_moss: "/assets/avatar-b_moss.webp",
+    b_snail: "/assets/avatar-b_snail.webp",
+    b_plane: "/assets/avatar-b_plane.webp",
+    b_night: "/assets/avatar-b_night.webp",
+    b_mushroom: "/assets/avatar-b_mushroom.webp",
+    b_box: "/assets/avatar-b_box.webp",
+    b_star: "/assets/avatar-b_star.webp",
+    b_boat: "/assets/avatar-b_boat.webp"
+  };
+
+  function postcardArtFor(template, senderId = "") {
+    if (senderId && BOT_AVATARS[senderId]) return BOT_AVATARS[senderId];
+    const entry = POSTCARD_TEMPLATES.find((item) => item.id === template);
+    return POSTCARD_ART[(entry && entry.art) || "hello"] || POSTCARD_ART.hello;
+  }
+
+  function botAvatarFor(id) {
+    return BOT_AVATARS[id] || "";
+  }
 
   const TOWN_BOTS = [
     { id: "b_moss", name: "苔苔", title: "镇口邮差" },
@@ -275,6 +313,9 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
   ];
 
   const GARDEN_ICONS = {
+    dewgrass: "fern",
+    buttoncap: "mushroom",
+    starmoss: "star",
     letter: "letter",
     stamp: "star",
     inkberry: "mushroom",
@@ -283,6 +324,9 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     mooncap: "star"
   };
   const GARDEN_CROP_NAMES = {
+    dewgrass: "露水草",
+    buttoncap: "扣子菇",
+    starmoss: "星苔",
     letter: "信封草",
     stamp: "邮票花",
     inkberry: "墨莓",
@@ -291,6 +335,9 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     mooncap: "月光菇"
   };
   const GARDEN_CROP_UNLOCK = {
+    dewgrass: 0,
+    buttoncap: 0,
+    starmoss: 0,
     letter: 0,
     stamp: 0,
     inkberry: 0,
@@ -299,6 +346,9 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     mooncap: 9
   };
   const GARDEN_CROP_MINUTES = {
+    dewgrass: 15,
+    buttoncap: 25,
+    starmoss: 35,
     letter: 45,
     stamp: 60,
     inkberry: 75,
@@ -307,6 +357,9 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     mooncap: 120
   };
   const GARDEN_CROP_YIELD = {
+    dewgrass: 2,
+    buttoncap: 3,
+    starmoss: 4,
     letter: 3,
     stamp: 3,
     inkberry: 3,
@@ -695,6 +748,29 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     }
   ];
 
+  const ROUTE_FLAVOR = {
+    dewdrop: [
+      "邮袋回来时带着蕨叶的潮气。",
+      "小蜗牛在袋口留下了一道亮亮的痕迹。",
+      "回信纸角沾着一点晨露。"
+    ],
+    mistlake: [
+      "船夫把回信系在船头，雾里有一盏灯亮了一下。",
+      "邮袋里有一片湖水的凉意。",
+      "信纸上有一圈淡淡的水纹。"
+    ],
+    starport: [
+      "夜班车进站时，整座镇子的钟都慢了一秒。",
+      "回信上盖着一枚像星星的邮戳。",
+      "邮袋里掉出一点细细的星尘。"
+    ]
+  };
+
+  function routeFlavor(routeId) {
+    const lines = ROUTE_FLAVOR[routeId] || [];
+    return lines.length ? lines[Math.floor(Math.random() * lines.length)] : "";
+  }
+
 
   const ORDER_TEMPLATES = [
     {
@@ -1031,6 +1107,161 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
           result: "他走得很慢。你回到柜台时，蜡封还是温的。"
         }
       ]
+    },
+    {
+      id: "rainy_bus",
+      title: "雨夜的最后一班车",
+      weight: 2,
+      available: () => currentWeather().id === "rainy",
+      body: [
+        "雨把站牌洗得发亮。最后一班车还没来，司机在屋檐下跺脚。",
+        "他的帽檐滴着水，邮袋却护在怀里。"
+      ],
+      choices: [
+        {
+          label: "把伞借给他",
+          note: "约 1 分半产出",
+          reward: { rateSeconds: 90 },
+          result: "他撑着伞跑进雨里，回头朝你按了两下喇叭。"
+        },
+        {
+          label: "请他进来喝碗热汤",
+          note: "-30 邮票 · +6 墨点 · 约 1 分钟产出",
+          cost: { stamps: 30 },
+          reward: { ink: 6, rateSeconds: 60 },
+          result: "汤的热气把窗玻璃蒙白了。他说下一班车会准时。"
+        },
+        {
+          label: "陪他等到雨停",
+          note: "+2 墨点",
+          reward: { ink: 2 },
+          result: "雨停时，站牌下多了一小片月光。"
+        }
+      ]
+    },
+    {
+      id: "night_knock",
+      title: "守夜人的敲门声",
+      weight: 2,
+      available: () => state.nightWatch.best >= 5,
+      body: [
+        "有人在你门口放下一盏小灯，灯芯还热着。",
+        "灯下压着一张纸条：「第 5 夜之后，别把门板忘了。」"
+      ],
+      choices: [
+        {
+          label: "把灯挂在柜台",
+          note: "约 2 分钟产出",
+          reward: { rateSeconds: 120 },
+          result: "灯挂在柜台旁，蜡封的影子晃了一整晚。"
+        },
+        {
+          label: "循着脚印找过去",
+          note: "-20 墨点 · +8 墨点 · 换一批来信",
+          cost: { ink: 20 },
+          reward: { ink: 8, reroll: true },
+          result: "脚印在雾里绕了一圈，回到柜台时，来信已经换了顺序。"
+        },
+        {
+          label: "收下灯，继续守夜",
+          note: "+4 墨点",
+          reward: { ink: 4 },
+          result: "你把灯放在门边。夜里的影子绕开了那一小块光。"
+        }
+      ]
+    },
+    {
+      id: "no_recipient",
+      title: "没有收件人的明信片",
+      weight: 2,
+      available: () => state.postcardAlbum.length >= 2,
+      body: [
+        "邮册里掉出一张明信片，正面是你熟悉的镇口，背面没有名字。",
+        "邮戳很旧，像是从很多年前寄来的。"
+      ],
+      choices: [
+        {
+          label: "贴在邮册空白处",
+          note: "+6 墨点 · 换一批来信",
+          reward: { ink: 6, reroll: true },
+          result: "明信片自己贴稳了。柜台上的信轻轻翻了一页。"
+        },
+        {
+          label: "照着邮戳寄回去",
+          note: "-50 邮票 · 约 2 分钟产出",
+          cost: { stamps: 50 },
+          reward: { rateSeconds: 120 },
+          result: "你把信投进旧邮筒。过了一会儿，邮筒打了个很轻的嗝。"
+        },
+        {
+          label: "夹进最厚的那一页",
+          note: "+3 墨点",
+          reward: { ink: 3 },
+          result: "它安静地夹在那里，像本来就属于那一页。"
+        }
+      ]
+    },
+    {
+      id: "substitute_ferry",
+      title: "雾湖的替班船",
+      weight: 1,
+      available: () => state.expeditionWins >= 1,
+      body: [
+        "船夫托人带话：今晚他走不开，问你能不能替他摆一次渡。",
+        "湖上的雾比往常厚，船头只挂了一盏灯。"
+      ],
+      choices: [
+        {
+          label: "替他走一趟",
+          note: "约 2 分半产出 · +4 墨点",
+          reward: { rateSeconds: 150, ink: 4 },
+          result: "你送完最后一船客人，船桨上挂着一层薄薄的月光。"
+        },
+        {
+          label: "把邮局的灯借给他",
+          note: "-20 墨点 · +10 墨点",
+          cost: { ink: 20 },
+          reward: { ink: 10 },
+          result: "雾里那盏灯亮了一夜。第二天，船夫送回一篮湿漉漉的邮票。"
+        },
+        {
+          label: "请他改天再走",
+          note: "+2 墨点",
+          reward: { ink: 2 },
+          result: "他道了谢。雾湖安静下来，像什么也没发生过。"
+        }
+      ]
+    },
+    {
+      id: "empty_seat",
+      title: "月亮邮车的空座位",
+      weight: 1,
+      available: () => state.moonStamps >= 2,
+      body: [
+        "月光邮车停在门口，靠窗的位置空着。",
+        "司机没有催你，只是把车门推开了一点。"
+      ],
+      choices: [
+        {
+          label: "坐一站再回来",
+          note: "-20 墨点 · 约 4 分钟产出",
+          cost: { ink: 20 },
+          reward: { rateSeconds: 240 },
+          result: "你只坐了一站。回来时，邮袋里多了一封盖着月亮邮戳的信。"
+        },
+        {
+          label: "把座位留给需要的人",
+          note: "+8 墨点",
+          reward: { ink: 8 },
+          result: "一个抱着旧邮包的孩子上了车。车窗里，他朝你挥了挥手。"
+        },
+        {
+          label: "关上车门，继续守店",
+          note: "+3 墨点",
+          reward: { ink: 3 },
+          result: "车灯慢慢远了。柜台上的蜡封还是温的。"
+        }
+      ]
     }
   ];
 
@@ -1052,7 +1283,10 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     stove: { name: "小火炉", tag: "night", power: 2, desc: "夜路 +4，回复 1 封信", heal: 1, unlockWins: 3 },
     cart: { name: "板车", tag: "road", power: 2, desc: "道路 +4，耗 1 干粮", supplyCost: 1, unlockWins: 4 },
     ration: { name: "干粮袋", tag: "any", power: 0, desc: "补 2 份干粮", supplyGain: 2, unlockWins: 4 },
-    map: { name: "手绘地图", tag: "any", power: 1, desc: "任何 +1，下一段需求 -1", scout: true, unlockWins: 6 }
+    map: { name: "手绘地图", tag: "any", power: 1, desc: "任何 +1，下一段需求 -1", scout: true, unlockWins: 6 },
+    relay: { name: "接力", tag: "any", power: 1, desc: "选中后本段最多可选 3 张牌", unlockWins: 1 },
+    albumcard: { name: "邮册", tag: "any", power: 1, growth: true, desc: "本趟每投递成功一段，此牌 +1 通行", unlockWins: 3 },
+    nightlight: { name: "夜航灯", tag: "night", power: 3, desc: "夜路 +5；下一段需求 -1", scout: true, unlockWins: 2 }
   };
 
   const EXP_STARTER = [
@@ -1136,6 +1370,26 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
         { label: "塞进门缝，留一张便条", cost: {}, result: "你留了一张便条。猫在窗台上看着你。", effect: { lootStamps: 70 } },
         { label: "在门口等一会儿", cost: { supplies: 1 }, result: "收件人回来了，塞给你一小袋邮票。", effect: { lootStamps: 160, ink: 3 } }
       ]
+    },
+    {
+      id: "fork",
+      title: "雾中岔路",
+      text: "雾里伸出两条路，一条近得看不清脚下，一条远但平坦。",
+      choices: [
+        { label: "抄近路", cost: { supplies: 1 }, result: "你在雾里钻了一段，下一段路好走多了。", effect: { needBonus: -1 } },
+        { label: "沿大路走", cost: { supplies: 1 }, result: "大路边有间亮着灯的小屋，你补了一份干粮。", effect: { supplies: 1 } },
+        { label: "等雾散一散", cost: {}, result: "雾散时，你在路边捡到一沓被风吹来的邮票。", effect: { lootStamps: 200 } }
+      ]
+    },
+    {
+      id: "found_bag",
+      title: "拾到的邮袋",
+      text: "路边挂着一只湿透的邮袋，里面的信还封着。",
+      choices: [
+        { label: "打开看看", cost: { supplies: 1 }, result: "里面有一张还能用的邮差牌，你把它塞进背囊。", effect: { addCard: true } },
+        { label: "挂回原处", cost: {}, result: "你把邮袋挂高了一点，继续赶路。", effect: { lootStamps: 260 } },
+        { label: "交给驿站", cost: {}, result: "驿站的人记下了你的名字，塞给你几枚墨点。", effect: { ink: 5 } }
+      ]
     }
   ];
 
@@ -1171,6 +1425,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     stampRing: document.getElementById("stampRing"),
     stampOrbit: document.getElementById("stampOrbit"),
     scene: document.getElementById("scene"),
+    sceneBg: document.getElementById("sceneBg"),
     sceneFx: document.getElementById("sceneFx"),
     stageCard: document.getElementById("stageCard"),
     weatherChip: document.getElementById("weatherChip"),
@@ -2436,6 +2691,46 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     });
   }
 
+  function playPaperSound() {
+    playTone(330, { duration: 0.09, volume: 0.012, type: "sine", slideTo: 520 });
+    playTone(660, { start: 0.05, duration: 0.08, volume: 0.008, type: "sine" });
+  }
+
+  function playNightPlaceSound(fused = false) {
+    if (fused) {
+      playTone(523.25, { duration: 0.1, volume: 0.014, type: "triangle" });
+      playTone(659.25, { start: 0.06, duration: 0.1, volume: 0.012, type: "triangle" });
+      playTone(880, { start: 0.12, duration: 0.14, volume: 0.01, type: "sine" });
+      return;
+    }
+    playTone(196, { duration: 0.07, volume: 0.01, type: "sine", slideTo: 147 });
+  }
+
+  function playWaveSound() {
+    playTone(98, { duration: 0.16, volume: 0.014, type: "triangle" });
+    playTone(147, { start: 0.06, duration: 0.18, volume: 0.012, type: "sine" });
+  }
+
+  function playDoorHitSound() {
+    playTone(110, { duration: 0.11, volume: 0.018, type: "sawtooth", slideTo: 82 });
+  }
+
+  function playNightResultSound(won) {
+    if (won) {
+      [523.25, 659.25, 783.99, 1046.5].forEach((frequency, index) => {
+        playTone(frequency, {
+          start: index * 0.09,
+          duration: 0.18,
+          volume: 0.014,
+          type: "triangle"
+        });
+      });
+    } else {
+      playTone(220, { duration: 0.25, volume: 0.016, type: "sine", slideTo: 147 });
+      playTone(147, { start: 0.18, duration: 0.3, volume: 0.012, type: "sine", slideTo: 98 });
+    }
+  }
+
   function playDispatchSound() {
     playTone(392, { duration: 0.1, volume: 0.017, type: "triangle" });
     playTone(523.25, { start: 0.08, duration: 0.12, volume: 0.015, type: "triangle" });
@@ -2748,6 +3043,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
             name: bot ? bot.name : botId,
             title: bot ? bot.title : "",
             icon: ICONS[iconName],
+            image: BOT_AVATARS[botId] || "",
             collected: Boolean(entry),
             text: entry ? entry.text || "已经收进邮册。" : "",
             serialText: collectible ? `#${collectible.serial} / ${collectible.edition}` : ""
@@ -2955,7 +3251,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     unmountExpedition();
     unmountExpeditionPrep();
     roomView.routes = "panel";
-    roomEls.routesHost.innerHTML = `${routesHead("邮路柜台", "苔藓镇 · 邮路")}<div data-dispatch-root></div>`;
+    roomEls.routesHost.innerHTML = `${routesHead("邮路柜台", "苔藓镇 · 邮路")}<img class="room-strip" src="/assets/routes-strip.webp" alt="" loading="lazy" decoding="async"><div data-dispatch-root></div>`;
     dispatchBuilt = false;
     buildDispatchPanel();
     refreshDispatchUi();
@@ -3240,11 +3536,12 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     if (activeRoom === "routes" && roomView.routes === "panel") buildDispatchPanel();
 
     if (!silent && !newly.length) {
+      const flavor = selected.length === 1 ? routeFlavor(selected[0].routeId) : "";
       showToast(
         selected.length === 1
-          ? `取回了${ROUTES.find((route) => route.id === selected[0].routeId).name}的回信：${formatNumber(total)} 张邮票。`
+          ? `取回了${ROUTES.find((route) => route.id === selected[0].routeId).name}的回信：${formatNumber(total)} 张邮票。${flavor}`
           : `一起取回了 ${selected.length} 个邮袋：${formatNumber(total)} 张邮票。`,
-        4000
+        4600
       );
     }
 
@@ -3777,7 +4074,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
   }
 
   function expeditionMaxLetters() {
-    return 3 + (hasNode("pack2") ? 1 : 0);
+    return 3 + (hasNode("pack2") ? 1 : 0) + (hasMaterialUpgrade("sewing") ? 1 : 0);
   }
 
   function nextExpeditionUnlock() {
@@ -3823,7 +4120,8 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     const exp = {
       active: !raw.result,
       stage: Math.min(6, Math.max(1, Math.floor(numberOr(raw.stage, 1)))),
-      letters: Math.min(4, Math.max(1, Math.floor(numberOr(raw.letters, 3)))),
+      letters: Math.min(5, Math.max(1, Math.floor(numberOr(raw.letters, 3)))),
+      delivered: Math.max(0, Math.floor(numberOr(raw.delivered))),
       supplies: Math.min(9, Math.floor(numberOr(raw.supplies, 5))),
       deck: cards(raw.deck),
       discard: cards(raw.discard),
@@ -3964,7 +4262,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     const exp = {
       active: true,
       stage: 1,
-      letters: expeditionMaxLetters() + (hasMaterialUpgrade("sewing") ? 1 : 0),
+      letters: expeditionMaxLetters(),
       supplies: Math.min(9, startingSupplies),
       deck: [],
       discard: [],
@@ -3976,6 +4274,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       current: null,
       result: null,
       needBonus: 0,
+      delivered: 0,
       cardChoice: null,
       waxUsed: false,
       prepShield: chosenPrep.includes("wax") || hasMaterialUpgrade("seal_press"),
@@ -4039,7 +4338,8 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     const card = EXP_CARDS[cardId];
     if (!card) return 0;
     const match = current && card.tag !== "any" && card.tag === current.tag;
-    return card.power + (match ? 2 + (hasRelic("watch") ? 1 : 0) : 0);
+    const growth = card.growth && state.expedition ? state.expedition.delivered || 0 : 0;
+    return card.power + growth + (match ? 2 + (hasRelic("watch") ? 1 : 0) : 0);
   }
 
   function expeditionSelectedPower() {
@@ -4248,11 +4548,12 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       } else {
         note = "会遇到一个人，做一次选择";
       }
+      const travel = exp.supplies > 0 ? "走这段：干粮 -1" : "没干粮：走这段会丢 1 封信";
       return {
         tag: expeditionOptionTag(option),
         title: option.title,
         desc: option.desc,
-        note
+        note: `${note} · ${travel}`
       };
     });
 
@@ -4311,7 +4612,11 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
         success: Boolean(stored.success),
         tag: stored.success ? "抵达星港" : "信留在了路上",
         title: stored.success ? "最后一班星船赶上了" : "这一趟只能到这里",
-        rewardText: `带回 ${formatNumber(stored.stamps)} 张邮票、${formatNumber(stored.ink)} 墨点${stored.moon ? `、${stored.moon} 枚月光邮戳` : ""}${materialText ? `、${materialText}` : ""}。`,
+        rewardText: stored.success
+          ? `带回 ${formatNumber(stored.stamps)} 张邮票、${formatNumber(stored.ink)} 墨点${stored.moon ? `、${stored.moon} 枚月光邮戳` : ""}${materialText ? `、${materialText}` : ""}。`
+          : stored.stamps || stored.ink
+            ? `失败只带回 ${formatNumber(stored.stamps)} 张邮票、${formatNumber(stored.ink)} 墨点；下面的纪念还能挑一样。`
+            : "这一趟没带回邮票和墨点，但下面的纪念还能挑一样。",
         summary: stored.success
           ? "远行成功次数 +1。材料可以下次行前使用。下一趟会遇到新的路。"
           : "失败只带回 30% 的邮袋，材料留在了路上；下一次会更好。",
@@ -4366,6 +4671,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       cardChoice,
       hand: cards,
       selectedCount: selected.length,
+      selectionLimit: selectedCards.includes(EXP_CARDS.relay) ? 3 : 2,
       selectedPower: expeditionSelectedPower(),
       hasDetour,
       hasShield,
@@ -4569,8 +4875,10 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     if (exp.supplies > 0) {
       exp.supplies -= 1;
       expeditionLog(`往${option.title}走，路上吃掉 1 份干粮。`);
-    } else {
+    } else if (option.kind !== "camp") {
       expeditionSpendLetter("干粮袋空了，你饿着走了一段路，丢了一封信。");
+    } else {
+      expeditionLog("干粮袋空了，但营地就在前面。");
     }
     if (exp.letters <= 0) {
       finishExpedition(false);
@@ -4602,7 +4910,11 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     if (existing >= 0) {
       expSelection.splice(existing, 1);
     } else {
-      if (expSelection.length >= 2) expSelection.shift();
+      const hasRelay =
+        exp.hand[index] === "relay" ||
+        expSelection.some((slot) => exp.hand[slot] === "relay");
+      const limit = hasRelay ? 3 : 2;
+      if (expSelection.length >= limit) expSelection.shift();
       expSelection.push(index);
     }
     renderExpedition();
@@ -4622,6 +4934,11 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     const selected = [...new Set(expSelection)].map((index) => exp.hand[index]).filter(Boolean);
     if (!selected.length) return;
     const cards = selected.map((id) => EXP_CARDS[id]);
+    if (current.kind === "boss" && cards.some((card) => card.skip)) {
+      playDenySound();
+      showToast("终点的路障绕不过去，换一张牌吧。", 2800);
+      return;
+    }
     const supplyCost = cards.reduce((total, card) => total + (card.supplyCost || 0), 0);
     if (supplyCost > exp.supplies) {
       playDenySound();
@@ -4674,6 +4991,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     );
 
     if (power >= current.need) {
+      exp.delivered = (exp.delivered || 0) + 1;
       exp.loot.stamps += current.stamps || 0;
       exp.loot.ink += current.ink || 0;
       const gainedMaterials = expeditionMaterialGain(current);
@@ -4792,6 +5110,8 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     const effect = choice.effect || {};
     if (effect.lootStamps) exp.loot.stamps += effect.lootStamps;
     if (effect.ink) exp.loot.ink += effect.ink;
+    if (effect.supplies) exp.supplies = Math.min(9, exp.supplies + effect.supplies);
+    if (effect.needBonus) exp.needBonus = effect.needBonus;
     if (effect.addCard) {
       const id = expeditionRandomUnlockedCard();
       exp.deck.push(id);
@@ -4939,6 +5259,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
   let nightLevel = 1;
   let nightModifierOverride = "";
   let nightNoticeId = 0;
+  let nightSoundState = { phase: "ready", wave: 0, baseHp: 0, hitAt: 0 };
 
   function todayIndex() {
     const now = new Date();
@@ -5259,6 +5580,29 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
   function pushNightSnapshot() {
     if (!nightEngine) return;
     const snapshot = nightEngine.snapshot();
+    const nowMs = performance.now();
+    if (snapshot.phase === "running" && nightSoundState.phase !== "running") {
+      playWaveSound();
+    }
+    if (
+      snapshot.baseHp < nightSoundState.baseHp &&
+      nowMs - nightSoundState.hitAt > 260
+    ) {
+      nightSoundState.hitAt = nowMs;
+      playDoorHitSound();
+    }
+    if (
+      (snapshot.phase === "won" || snapshot.phase === "lost") &&
+      nightSoundState.phase !== snapshot.phase
+    ) {
+      playNightResultSound(snapshot.phase === "won");
+    }
+    nightSoundState = {
+      phase: snapshot.phase,
+      wave: snapshot.wave,
+      baseHp: snapshot.baseHp,
+      hitAt: nightSoundState.hitAt
+    };
     setNightWatchSnapshot(snapshot);
     for (const notice of snapshot.notices || []) {
       if (notice.id <= nightNoticeId) continue;
@@ -5277,6 +5621,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     nightLevel = Math.max(1, Math.floor(level));
     nightSpeed = 1;
     nightNoticeId = 0;
+    nightSoundState = { phase: "ready", wave: 0, baseHp: 0, hitAt: 0 };
     nightEngine = createNightWatch({
       level: nightLevel,
       talents: state.nightWatch.talents,
@@ -5413,6 +5758,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       onCell: (col, row) => {
         if (!nightEngine) return null;
         const result = nightEngine.place(Number(col), Number(row));
+        if (result.ok) playNightPlaceSound(Boolean(result.fused));
         const isNewFusion = recordNightFusion(result);
         nightToastForPlace(result, { silentFuse: isNewFusion });
         pushNightSnapshot();
@@ -6114,6 +6460,14 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
   function applyWeatherUi() {
     const weather = currentWeather();
     els.scene.dataset.weather = weather.id;
+    const sceneSrc =
+      weather.id === "misty" ? "/assets/scene-rabbit.webp" : "/assets/scene-dusk.webp";
+    if (els.sceneBg && els.sceneBg.getAttribute("src") !== sceneSrc) {
+      els.sceneBg.classList.add("is-swapping");
+      window.setTimeout(() => {
+        els.sceneBg.src = sceneSrc;
+      }, 140);
+    }
     els.weatherIcon.innerHTML = ICONS[weather.icon] || "";
     setText(els.weatherLabel, weather.label);
     els.weatherChip.title = `${weather.name}：${weather.label}。天气会不时换一换。`;
@@ -7346,10 +7700,10 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
 
   function gardenRewardText(reward) {
     if (!reward) return "";
-    if (reward.crop === "stamp" || reward.crop === "starchild") {
+    if (reward.crop === "stamp" || reward.crop === "starchild" || reward.crop === "starmoss") {
       return `邮票×${formatNumber(reward.amount * 250)}`;
     }
-    if (reward.crop === "inkberry" || reward.crop === "mooncap") {
+    if (reward.crop === "inkberry" || reward.crop === "mooncap" || reward.crop === "buttoncap") {
       return `墨点×${reward.amount}`;
     }
     return `纸×${reward.amount}`;
@@ -7358,18 +7712,27 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
   function applyGardenReward(reward) {
     if (!reward) return;
     const amount = Math.max(1, Number(reward.amount) || 1);
-    if (reward.crop === "stamp" || reward.crop === "starchild") addStamps(amount * 250);
-    else if (reward.crop === "inkberry" || reward.crop === "mooncap") addInk(amount);
+    if (reward.crop === "stamp" || reward.crop === "starchild" || reward.crop === "starmoss") {
+      addStamps(amount * 250);
+    } else if (
+      reward.crop === "inkberry" ||
+      reward.crop === "mooncap" ||
+      reward.crop === "buttoncap"
+    ) {
+      addInk(amount);
+    }
     else state.materials.paper = Math.min(99, (state.materials.paper || 0) + amount);
     saveGame();
     refreshLive();
   }
 
   function gardenCropRewardText(crop, amount) {
-    if (crop === "stamp" || crop === "starchild") {
+    if (crop === "stamp" || crop === "starchild" || crop === "starmoss") {
       return `邮票×${formatNumber(amount * 250)}`;
     }
-    if (crop === "inkberry" || crop === "mooncap") return `墨点×${amount}`;
+    if (crop === "inkberry" || crop === "mooncap" || crop === "buttoncap") {
+      return `墨点×${amount}`;
+    }
     return `纸×${amount}`;
   }
 
@@ -7580,7 +7943,9 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
         materials: EXP_MATERIALS,
         formatNumber,
         timeText: townTime,
-        avatarFor: townAvatar
+        avatarFor: townAvatar,
+        botAvatarFor,
+        postcardArtFor
       },
       onRefresh: loadTown,
       onCopyCode: copyFriendCode,
@@ -7603,6 +7968,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
   function townLoggedOutMarkup() {
     return `
       <div class="town-box">
+        <img class="room-strip" src="/assets/town-strip.webp" alt="" loading="lazy" decoding="async">
         <p class="town-lead">镇口今天也有邮差路过。登录之后，可以看到镇上的邮差，也能互寄明信片。</p>
         <div class="town-empty">
           <p>还没有登录。</p>
@@ -7614,6 +7980,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
   function townLoadingMarkup() {
     return `
       <div class="town-box">
+        <img class="room-strip" src="/assets/town-strip.webp" alt="" loading="lazy" decoding="async">
         <div class="town-loading" role="status" aria-live="polite">正在打开镇口…</div>
       </div>`;
   }
@@ -7909,7 +8276,8 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     return {
       templates: POSTCARD_TEMPLATES.map((template) => ({
         id: template.id,
-        text: template.text
+        text: template.text,
+        image: POSTCARD_ART[template.art] || POSTCARD_ART.hello
       })),
       status: "",
       sending: false,
@@ -7957,6 +8325,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
         templateId
       );
       const replied = Boolean(result && result.reply);
+      playPaperSound();
       showToast(replied ? "明信片寄到了，对方回了一张。" : "明信片已经寄到镇口。", 3600);
       postcardTarget = null;
       townView = "main";
@@ -8283,6 +8652,11 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       }
     });
 
+    if (els.sceneBg) {
+      els.sceneBg.addEventListener("load", () => {
+        els.sceneBg.classList.remove("is-swapping");
+      });
+    }
     els.helpBtn.addEventListener("click", openHelpModal);
     els.resetBtn.addEventListener("click", openResetModal);
     if (els.accountBtn) els.accountBtn.addEventListener("click", openAccountModal);

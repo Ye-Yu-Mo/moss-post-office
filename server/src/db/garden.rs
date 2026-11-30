@@ -3,7 +3,10 @@ use serde::Serialize;
 
 use crate::{db::Db, error::ApiError};
 
-pub const GARDEN_CROPS: [(&str, &str, i64, i64, i64); 6] = [
+pub const GARDEN_CROPS: [(&str, &str, i64, i64, i64); 9] = [
+    ("dewgrass", "露水草", 15 * 60, 2, 0),
+    ("buttoncap", "扣子菇", 25 * 60, 3, 0),
+    ("starmoss", "星苔", 35 * 60, 4, 0),
     ("letter", "信封草", 45 * 60, 3, 0),
     ("stamp", "邮票花", 60 * 60, 3, 0),
     ("inkberry", "墨莓", 75 * 60, 3, 0),
@@ -390,12 +393,12 @@ impl Db {
             let hash = user_id.bytes().fold(day as u64, |value, byte| {
                 value.wrapping_mul(31).wrapping_add(byte as u64)
             });
-            let crops = ["letter", "stamp", "inkberry"];
+            let crops = ["dewgrass", "buttoncap", "starmoss"];
             let crop = crops[(hash as usize) % crops.len()];
             let (reward_kind, reward_amount) = match crop {
-                "letter" => ("ink", 3),
-                "stamp" => ("stamps", 800),
-                _ => ("paper", 3),
+                "dewgrass" => ("paper", 2),
+                "buttoncap" => ("ink", 2),
+                _ => ("stamps", 600),
             };
             sqlx::query(
                 "INSERT INTO garden_quests

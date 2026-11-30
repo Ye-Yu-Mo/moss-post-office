@@ -538,6 +538,7 @@ h3 {
 }
 
 .scene-bg {
+  transition: opacity 280ms ease;
   position: absolute;
   inset: 0;
   display: block;
@@ -548,6 +549,78 @@ h3 {
   z-index: 0;
   pointer-events: none;
   user-select: none;
+}
+
+.scene-bg.is-swapping {
+  opacity: 0;
+}
+
+.room-strip {
+  display: block;
+  width: 100%;
+  height: 104px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  object-fit: cover;
+  object-position: center 45%;
+}
+
+@media (max-width: 560px) {
+  .room-strip {
+    height: 76px;
+  }
+}
+
+.exp-art {
+  object-position: center 55%;
+}
+
+.town-mail-art {
+  display: block;
+  width: 100%;
+  height: 96px;
+  margin-bottom: 6px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.town-avatar-img {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.town-template {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.town-template-art {
+  width: 82px;
+  height: 56px;
+  flex: 0 0 auto;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.postcard-photo {
+  object-fit: cover;
+}
+
+.postcard-photo.is-uncollected {
+  opacity: 0.3;
+  filter: grayscale(0.7);
+}
+
+@media (max-width: 480px) {
+  .town-template-art {
+    width: 68px;
+    height: 48px;
+  }
 }
 
 .scene-fx {
@@ -4864,9 +4937,15 @@ h3 {
 }
 
 .town-template-list {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 7px;
+}
+
+@media (max-width: 560px) {
+  .town-template-list {
+    grid-template-columns: 1fr;
+  }
 }
 
 .town-template {

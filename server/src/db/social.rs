@@ -406,7 +406,7 @@ impl Db {
         } else {
             ("ink".to_string(), 1)
         };
-        let template = format!("daily_{}", day % 4);
+        let template = format!("daily_{}", day % 12);
         sqlx::query(
             "INSERT INTO postcards
              (sender_id, sender_name, sender_kind, recipient_id, template,

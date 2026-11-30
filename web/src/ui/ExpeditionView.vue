@@ -1,5 +1,6 @@
 <template>
   <div v-if="snapshot" class="exp-shell">
+    <img class="room-strip exp-art" src="/assets/exp-map.webp" alt="" loading="lazy" decoding="async">
     <div class="exp-head">
       <span class="exp-stat"><small>信件</small><b class="exp-hearts">{{ snapshot.hearts }}</b></span>
       <span class="exp-stat"><small>干粮</small><b>{{ snapshot.supplies }}</b></span>
@@ -120,7 +121,7 @@
               <b>80 邮票 → 2 份干粮</b><span>{{ snapshot.trade.supplyDisabled ? "邮票不够" : `干粮 ${snapshot.trade.supplies} / 9` }}</span>
             </button>
             <button class="exp-choice" type="button" :disabled="snapshot.trade.cardDisabled" @click="handlers.onTrade('card')">
-              <b>20 墨点 → 三选一</b><span>{{ snapshot.trade.cardDisabled ? "墨点不够" : `现有 ${snapshot.trade.ink} 墨点` }}</span>
+              <b>20 墨点 → 本趟三选一</b><span>{{ snapshot.trade.cardDisabled ? "墨点不够" : `现有 ${snapshot.trade.ink} 墨点` }}</span>
             </button>
             <button class="exp-choice" type="button" @click="handlers.onTrade('leave')">
               <b>不换了</b><span>继续赶路</span>
@@ -172,9 +173,10 @@
           </div>
           <p v-else class="exp-empty">背囊空了，只能硬着头皮往前走。</p>
           <div class="exp-total">
-            <template v-if="snapshot.hasDetour">绕路：跳过这处路障，耗 1 份干粮</template>
+            <template v-if="snapshot.hasDetour && snapshot.current.kind === 'boss'">终点不能绕路，请取消「绕路」</template>
+            <template v-else-if="snapshot.hasDetour">绕路：跳过这处路障，耗 1 份干粮</template>
             <template v-else>
-              已选 {{ snapshot.selectedCount }} / 2 · 通行 <b>{{ snapshot.selectedPower }}</b> / {{ snapshot.current.need }}<template v-if="snapshot.hasShield"> · 护信生效</template>
+              已选 {{ snapshot.selectedCount }} / {{ snapshot.selectionLimit }} · 通行 <b>{{ snapshot.selectedPower }}</b> / {{ snapshot.current.need }}<template v-if="snapshot.hasShield"> · 护信生效</template>
             </template>
           </div>
           <button
@@ -183,9 +185,9 @@
             type="button"
             :disabled="!snapshot.canResolve"
             @click="handlers.onResolve"
-          >{{ snapshot.hasDetour ? "绕路前进" : "投递这封信" }}</button>
+          >{{ snapshot.hasDetour && snapshot.current.kind !== 'boss' ? "绕路前进" : "投递这封信" }}</button>
           <template v-if="snapshot.hand.length">
-            <p class="exp-hint">同类牌有额外加成；“护信”失败时保住一封信；“绕路”直接跳过路障，但耗 1 份干粮。</p>
+            <p class="exp-hint">同类牌有额外加成；“护信”失败时保住一封信；“绕路”直接跳过路障，但耗 1 份干粮，终点前不能用。</p>
           </template>
           <template v-else>
             <button class="exp-primary exp-danger" type="button" @click="handlers.onResolve">硬着头皮走</button>
