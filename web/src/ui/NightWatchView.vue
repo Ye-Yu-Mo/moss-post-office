@@ -160,6 +160,17 @@
         ></span>
       </div>
 
+      <div
+        v-if="waveBanner"
+        class="nw-wave-banner"
+        :class="{ 'is-boss': waveBanner.boss }"
+        aria-hidden="true"
+      >
+        <small>{{ waveBanner.kicker }}</small>
+        <b>{{ waveBanner.title }}</b>
+        <span v-if="waveBanner.detail">{{ waveBanner.detail }}</span>
+      </div>
+
       <div v-if="snapshot.phase === 'break'" class="nw-break">
         下一波还有 {{ Math.ceil(snapshot.breakLeft) }} 秒
       </div>
@@ -232,7 +243,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { NW_LANES, NW_COLS } from "../nightwatch.js";
 import { nightWatchStore } from "./nightWatchStore.js";
 
@@ -281,7 +292,37 @@ const cellRefs = ref([]);
 const focusIndex = ref(0);
 const boonAnnouncement = ref("");
 const statusAnnouncement = ref("");
+const waveBanner = ref(null);
 let lastBoonKey = "";
+let waveBannerTimer = 0;
+
+function showWaveBanner() {
+  const snap = snapshot.value;
+  if (!snap) return;
+  const wave = snap.nextWave || { enemies: [] };
+  const boss = (wave.enemies || []).find((enemy) => enemy.boss);
+  const detail = (wave.enemies || [])
+    .filter((enemy) => !enemy.boss)
+    .map((enemy) => `${enemy.name}×${enemy.count}`)
+    .join("、");
+  waveBanner.value = {
+    kicker: boss ? "夜班 Boss" : `第 ${snap.wave} 波`,
+    title: boss ? `${boss.name} 出站` : "影子从雾里来了",
+    detail,
+    boss: Boolean(boss)
+  };
+  statusAnnouncement.value = boss
+    ? `第 ${snap.wave} 波，${boss.name} 出站。`
+    : `第 ${snap.wave} 波开始，${detail || "影子从雾里来了"}。`;
+  window.clearTimeout(waveBannerTimer);
+  waveBannerTimer = window.setTimeout(() => {
+    waveBanner.value = null;
+  }, boss ? 3000 : 1900);
+}
+
+onBeforeUnmount(() => {
+  window.clearTimeout(waveBannerTimer);
+});
 
 // The result card is a dialog outside the board: move focus so keyboard and
 // screen-reader players land on the outcome and its two actions, and scroll it
@@ -314,6 +355,7 @@ watch(
   () => snapshot.value?.phase,
   (next, previous) => {
     if (next === "running" && (previous === "ready" || previous === "break")) {
+      showWaveBanner();
       nextTick(() => boardRef.value?.focus({ preventScroll: true }));
     }
   }

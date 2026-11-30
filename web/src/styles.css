@@ -653,6 +653,31 @@ h3 {
   border: 1px solid var(--line);
   border-radius: 50%;
   object-fit: cover;
+  animation: npc-breathe 4.2s ease-in-out infinite;
+}
+
+.town-bot-card:nth-child(2n) img {
+  animation-delay: -1.4s;
+}
+
+.town-bot-card:nth-child(3n) img {
+  animation-delay: -2.6s;
+}
+
+@keyframes npc-breathe {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-1px) scale(1.018);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .town-bot-card img {
+    animation: none;
+  }
 }
 
 .town-bot-card b {
@@ -6576,6 +6601,65 @@ h3 {
   border-color: rgba(246, 241, 226, 0.4);
   color: #f6f1e2;
   background: transparent;
+}
+
+.nw-wave-banner {
+  position: absolute;
+  left: 50%;
+  top: 16%;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  max-width: 88%;
+  padding: 8px 18px;
+  border: 1px solid rgba(242, 200, 109, 0.42);
+  border-radius: 12px;
+  background: rgba(16, 26, 20, 0.9);
+  color: #f6f1e2;
+  text-align: center;
+  pointer-events: none;
+  animation: nw-banner-in 0.24s ease both;
+}
+
+.nw-wave-banner small {
+  color: var(--butter);
+  font-family: var(--font-data);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+}
+
+.nw-wave-banner b {
+  font-family: var(--font-display);
+  font-size: clamp(15px, 2.6vw, 19px);
+  font-weight: 400;
+}
+
+.nw-wave-banner span {
+  font-size: 11px;
+  color: rgba(246, 241, 226, 0.72);
+}
+
+.nw-wave-banner.is-boss {
+  border-color: rgba(231, 161, 170, 0.62);
+  background: rgba(64, 24, 30, 0.93);
+  box-shadow: 0 0 34px rgba(231, 161, 170, 0.24);
+}
+
+.nw-wave-banner.is-boss small {
+  color: var(--berry-light);
+}
+
+@keyframes nw-banner-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
 }
 
 .nw-break {
