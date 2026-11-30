@@ -4353,6 +4353,50 @@ h3 {
   cursor: pointer;
 }
 
+.exp-prep-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.exp-prep-grid .exp-choice {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.exp-choice-icon {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  margin-bottom: 4px;
+}
+
+@media (max-width: 640px) {
+  .exp-prep-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .exp-prep-grid .exp-choice {
+    flex-direction: row;
+    text-align: left;
+  }
+
+  .exp-choice-icon {
+    width: 54px;
+    height: 54px;
+    margin-bottom: 0;
+  }
+}
+
+.exp-relic-icon {
+  width: 20px;
+  height: 20px;
+  margin-left: 2px;
+  vertical-align: middle;
+  object-fit: contain;
+}
+
 .exp-card-art {
   width: 100%;
   height: 92px;

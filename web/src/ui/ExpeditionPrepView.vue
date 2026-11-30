@@ -2,7 +2,7 @@
   <div v-if="snapshot" class="exp-prep">
     <p class="exp-lead">行前准备</p>
     <p class="account-hint">材料是远行成功后带回的。每次准备会消耗一份，整趟有效。</p>
-    <div class="exp-choices">
+    <div class="exp-choices exp-prep-grid">
       <button
         v-for="item in snapshot.items"
         :key="item.id"
@@ -12,6 +12,7 @@
         :disabled="item.disabled"
         @click.stop="$emit('toggle', item.id)"
       >
+        <img v-if="item.image" class="exp-choice-icon" :src="item.image" alt="" loading="lazy" decoding="async">
         <b>{{ item.name }} · {{ item.materialName }} {{ item.cost }}</b>
         <span>{{ item.note }}</span>
       </button>

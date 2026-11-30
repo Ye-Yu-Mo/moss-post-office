@@ -1355,9 +1355,9 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
   ];
 
   const EXP_RELICS = {
-    watch: { name: "旧怀表", desc: "匹配路况的牌额外 +1 通行" },
-    spare_bag: { name: "备用邮袋", desc: "每趟开局多 2 份干粮" },
-    wax: { name: "蜡封", desc: "每趟第一次失败不掉信" }
+    watch: { name: "旧怀表", desc: "匹配路况的牌额外 +1 通行", image: "/assets/relic-watch.webp" },
+    spare_bag: { name: "备用邮袋", desc: "每趟开局多 2 份干粮", image: "/assets/relic-spare_bag.webp" },
+    wax: { name: "蜡封", desc: "每趟第一次失败不掉信", image: "/assets/relic-wax.webp" }
   };
 
   const EXP_MATERIALS = {
@@ -1374,9 +1374,9 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
   };
 
   const EXP_PREP = {
-    paper: { name: "多带一张牌", cost: 2, desc: "从已解锁的牌里随机多带 1 张" },
-    wax: { name: "蜡封护信", cost: 1, desc: "本趟第一次失败不掉信" },
-    cloth: { name: "加固邮袋", cost: 2, desc: "开局多 2 份干粮" }
+    paper: { name: "多带一张牌", cost: 2, desc: "从已解锁的牌里随机多带 1 张", image: "/assets/prep-paper.webp" },
+    wax: { name: "蜡封护信", cost: 1, desc: "本趟第一次失败不掉信", image: "/assets/prep-wax.webp" },
+    cloth: { name: "加固邮袋", cost: 2, desc: "开局多 2 份干粮", image: "/assets/prep-cloth.webp" }
   };
 
   const EXP_HAZARDS = [
@@ -4438,6 +4438,11 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     const relicNames = state.expeditionRelics
       .map((id) => EXP_RELICS[id] && EXP_RELICS[id].name)
       .filter(Boolean);
+    const relicIcons = state.expeditionRelics
+      .map((id) => EXP_RELICS[id])
+      .filter(Boolean)
+      .map((relic) => `<img class="exp-relic-icon" src="${relic.image}" alt="${relic.name}" title="${relic.name}">`)
+      .join("");
     const note = !unlocked
       ? `累计 ${formatNumber(700)} 张邮票后，邮路会延伸到雾湖之外。`
       : active
@@ -4451,7 +4456,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
           <span class="expedition-kicker">远行 · 随机邮路</span>
           <b>雾湖之外</b>
           <p>${note}</p>
-          <p class="expedition-meta">背囊 ${state.expeditionDeck.length} 张${relicNames.length ? ` · 遗物 ${relicNames.join("、")}` : ""}</p>
+          <p class="expedition-meta">背囊 ${state.expeditionDeck.length} 张${relicNames.length ? ` · 遗物 ${relicIcons}` : ""}</p>
           <p class="expedition-meta">材料 ${materialSummary()}</p>
           ${unlocked && !active && !result
             ? `<p class="expedition-next">${nextUnlock ? `再赢 ${nextUnlock.unlockWins - state.expeditionWins} 趟解锁「${nextUnlock.name}」` : "邮差牌已全部解锁"}</p>`
@@ -4835,6 +4840,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
         return {
           id,
           name: item.name,
+          image: item.image || "",
           cost: item.cost,
           materialName: EXP_MATERIALS[id].name,
           selected,

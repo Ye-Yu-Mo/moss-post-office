@@ -68,3 +68,4 @@ python3 tools/sprite_sheet.py \
 - `web/public/assets/crop-sprout-*.webp`：9 种作物的幼苗阶段图，菜地未成熟时显示。
 - `web/public/assets/card-*.webp`：20 张远行邮差牌卡面。
 - `web/public/assets/scene-{sunny,windy,rainy}.webp`：天气场景；薄雾用 scene-rabbit，黄昏用 scene-dusk。
+- `web/public/assets/prep-*.webp` / `relic-*.webp`：3 种行前准备与 3 件遗物图标。
