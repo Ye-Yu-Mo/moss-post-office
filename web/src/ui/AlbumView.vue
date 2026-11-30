@@ -40,6 +40,7 @@
       <p class="tree-note">四套明信片，每套 2 位邮差。集齐一套 +1 墨点 +1 材料；8 张全收集再留 1 枚月光邮戳。</p>
       <div v-for="set in snapshot.postcardSets" :key="set.id" class="postcard-set" :class="{ 'is-complete': set.complete }">
         <div class="postcard-set-head">
+          <img v-if="set.medalImage" class="set-medal" :src="set.medalImage" alt="">
           <b>{{ set.name }}</b>
           <span>{{ set.medalText }}{{ set.count }} / {{ set.total }}{{ set.rewarded ? " · 已领" : set.complete ? " · 已集齐" : "" }}</span>
         </div>
@@ -116,7 +117,8 @@
           class="night-medal"
           :class="{ 'is-owned': medal.owned, 'is-locked': !medal.owned && !medal.reached }"
         >
-          <span class="night-medal-icon" aria-hidden="true" v-html="medal.icon"></span>
+          <img v-if="medal.image" class="night-medal-icon night-medal-art" :src="medal.image" alt="">
+          <span v-else class="night-medal-icon" aria-hidden="true" v-html="medal.icon"></span>
           <div class="night-medal-copy">
             <b>{{ medal.name }}</b>
             <small>

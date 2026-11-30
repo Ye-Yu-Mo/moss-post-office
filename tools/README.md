@@ -64,3 +64,4 @@ python3 tools/sprite_sheet.py \
 
 - `web/public/assets/tower-*.webp`：10 种植物 + 14 种融合体的 4 帧待机动画，战斗里用 `steps()` 播放。
 - `web/public/assets/crop-*.webp`：9 种后院作物的库存图标。
+- `web/public/assets/medal-*.webp`：4 枚明信片套徽章 + 6 枚守夜纪念戳；`moon-tree.webp`：月光树横幅。

@@ -390,6 +390,19 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     { id: "rain", name: "雨夜", bots: ["b_plane", "b_mushroom"], rewardMaterial: "cloth" }
   ];
 
+  const MEDAL_ART = {
+    town: "/assets/medal-town.webp",
+    starport: "/assets/medal-starport.webp",
+    mistlake: "/assets/medal-mistlake.webp",
+    rain: "/assets/medal-rain.webp",
+    night_5: "/assets/medal-night-5.webp",
+    night_10: "/assets/medal-night-10.webp",
+    night_15: "/assets/medal-night-15.webp",
+    deep_20: "/assets/medal-deep-20.webp",
+    deep_25: "/assets/medal-deep-25.webp",
+    deep_30: "/assets/medal-deep-30.webp"
+  };
+
   const NIGHT_MEDALS = [
     { level: 5, template: "night_5", name: "守夜铜戳", edition: 100, icon: "bell", desc: "守住第 5 夜的纪念。" },
     { level: 10, template: "night_10", name: "守夜银戳", edition: 50, icon: "star", desc: "守住第 10 夜的纪念。" },
@@ -3043,6 +3056,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
         total: set.bots.length,
         rewarded: state.postcardSetRewards.includes(set.id),
         medalText: medal ? `徽章 #${medal.serial} / ${medal.edition} · ` : "",
+        medalImage: MEDAL_ART[set.id] || "",
         bots: set.bots.map((botId, index) => {
           const bot = TOWN_BOTS.find((candidate) => candidate.id === botId);
           const entry = entries[index];
@@ -3100,6 +3114,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
           name: medal.name,
           desc: medal.desc,
           icon: ICONS[medal.icon],
+          image: MEDAL_ART[medal.template] || "",
           edition: medal.edition,
           reached: (state.nightWatch.best || 0) >= medal.level,
           owned: Boolean(owned),
@@ -5441,6 +5456,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
           level: medal.level,
           name: medal.name,
           icon: ICONS[medal.icon],
+          image: MEDAL_ART[medal.template] || "",
           edition: medal.edition,
           reached: (progress.best || 0) >= medal.level,
           owned: Boolean(owned),

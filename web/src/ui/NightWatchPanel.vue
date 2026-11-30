@@ -201,7 +201,8 @@
               class="nw-medal-row"
               :class="{ 'is-owned': medal.owned, 'is-locked': !medal.owned && !medal.reached }"
             >
-              <span class="nw-medal-icon" aria-hidden="true" v-html="medal.icon"></span>
+              <img v-if="medal.image" class="nw-medal-icon nw-medal-art" :src="medal.image" alt="">
+              <span v-else class="nw-medal-icon" aria-hidden="true" v-html="medal.icon"></span>
               <div>
                 <b>{{ medal.name }}</b>
                 <small>

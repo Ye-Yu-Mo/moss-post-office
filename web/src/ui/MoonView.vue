@@ -21,6 +21,7 @@
         <span>月光树</span>
         <span><b>{{ snapshot.points }}</b> 枚可用</span>
       </div>
+      <img class="moon-tree-art" src="/assets/moon-tree.webp" alt="" loading="lazy" decoding="async">
       <div class="tree-grid">
         <div v-for="branch in snapshot.branches" :key="branch.id" class="tree-branch">
           <div class="tree-branch-head">{{ branch.name }}</div>

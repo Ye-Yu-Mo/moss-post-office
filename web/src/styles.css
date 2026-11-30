@@ -6740,7 +6740,7 @@ h3 {
 /* night watch medals in the album */
 .night-medal-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin-top: 8px;
 }
@@ -6762,6 +6762,26 @@ h3 {
 
 .night-medal.is-locked {
   opacity: 0.55;
+}
+
+.set-medal {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  object-fit: contain;
+}
+
+.night-medal-art {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  background: transparent;
+}
+
+.nw-medal-art {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
 }
 
 .night-medal-icon {
