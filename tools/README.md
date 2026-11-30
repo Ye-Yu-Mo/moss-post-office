@@ -55,3 +55,9 @@ python3 tools/sprite_sheet.py \
 - 表情差分：`gen_edits.py` 参考图；需要多张挑选，不要指望一次成功。
 - 场景/CG 动画：优先 2–3 张关键帧 + CSS/Pixi 视差、淡入淡出、粒子，比全逐帧省得多。
 - 所有素材必须是 AI 生成的栅格图；不要手写 SVG。
+
+
+## 已生成的动画包
+
+- `web/public/assets/snail-walk.webp`：镇口 4 帧蜗牛吉祥物。
+- `web/public/assets/enemy-*.webp`：13 种守夜影子的 4 帧 sheet（雾团/湿信/墨鬼/夜蛾/分裂墨团/鼓手/夜鼠/夜班车/灯萤/湿毯/墨母/锁门人/雾母），在战斗里用 `steps()` 播放。

@@ -133,7 +133,13 @@
           :class="['nw-enemy-' + enemy.type, { 'is-slowed': enemy.slowed, 'is-boss': enemy.boss, 'is-boosted': enemy.boosted, 'is-poisoned': enemy.poisoned }]"
           :style="enemyStyle(enemy)"
         >
-          <span class="nw-enemy-icon" v-html="icons[enemy.icon] || ''"></span>
+          <span
+            v-if="enemySprites[enemy.type]"
+            class="nw-enemy-icon nw-enemy-sprite"
+            :style="{ backgroundImage: `url(${enemySprites[enemy.type]})` }"
+            aria-hidden="true"
+          ></span>
+          <span v-else class="nw-enemy-icon" v-html="icons[enemy.icon] || ''"></span>
           <i class="nw-enemy-hp"><i :style="{ width: enemy.percent + '%' }"></i></i>
         </span>
       </div>
@@ -236,6 +242,22 @@ const laneList = Array.from({ length: NW_LANES }, (_, index) => index);
 const isOver = computed(
   () => Boolean(snapshot.value) && ["won", "lost"].includes(snapshot.value.phase)
 );
+const enemySprites = {
+  fog: "/assets/enemy-fog.webp",
+  damp: "/assets/enemy-damp.webp",
+  ink: "/assets/enemy-ink.webp",
+  moth: "/assets/enemy-moth.webp",
+  split: "/assets/enemy-split.webp",
+  drum: "/assets/enemy-drum.webp",
+  rat: "/assets/enemy-rat.webp",
+  bus: "/assets/enemy-bus.webp",
+  lanternfly: "/assets/enemy-lanternfly.webp",
+  wetblanket: "/assets/enemy-wetblanket.webp",
+  inkmother: "/assets/enemy-inkmother.webp",
+  locker: "/assets/enemy-locker.webp",
+  fogmother: "/assets/enemy-fogmother.webp"
+};
+
 const shovel = ref(false);
 const resultBox = ref(null);
 const boardRef = ref(null);
