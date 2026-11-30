@@ -1,6 +1,5 @@
 <template>
   <div v-if="snapshot" class="exp-shell">
-    <img class="room-strip exp-art" src="/assets/exp-map.webp" alt="" loading="lazy" decoding="async">
     <div class="exp-head">
       <span class="exp-stat"><small>信件</small><b class="exp-hearts">{{ snapshot.hearts }}</b></span>
       <span class="exp-stat"><small>干粮</small><b>{{ snapshot.supplies }}</b></span>

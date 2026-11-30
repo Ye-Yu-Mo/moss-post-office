@@ -261,14 +261,14 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     { id: "weather", text: "雾湖今天很轻，信都顺利上路了。", art: "weather" },
     { id: "route", text: "替你留意了星港的夜班车，没有晚点。", art: "route" },
     { id: "star", text: "月亮出来的时候，替你把最后一张邮票盖好了。", art: "star" },
-    { id: "quiet", text: "今天邮局很安静，只有翻信纸的声音。", art: "garden" },
-    { id: "tea", text: "泡了一杯苔藓茶，替你留了一口。", art: "garden" },
-    { id: "stamp", text: "新到一版邮票，图案是小蜗牛。", art: "hello" },
-    { id: "rain", text: "雨点敲在窗上，像有人在轻轻敲门。", art: "weather" },
-    { id: "moon", text: "月亮把邮局照得很亮，今晚不用点灯。", art: "star" },
+    { id: "quiet", text: "今天邮局很安静，只有翻信纸的声音。", art: "quiet" },
+    { id: "tea", text: "泡了一杯苔藓茶，替你留了一口。", art: "tea" },
+    { id: "stamp", text: "新到一版邮票，图案是小蜗牛。", art: "stamp" },
+    { id: "rain", text: "雨点敲在窗上，像有人在轻轻敲门。", art: "rain" },
+    { id: "moon", text: "月亮把邮局照得很亮，今晚不用点灯。", art: "moon" },
     { id: "garden", text: "后院的信叶长高了，替你浇过水。", art: "garden" },
     { id: "night", text: "夜班车经过镇口，我替你挥了挥手。", art: "night" },
-    { id: "thanks", text: "谢谢你上次的回信，我把它夹在邮册里。", art: "hello" }
+    { id: "thanks", text: "谢谢你上次的回信，我把它夹在邮册里。", art: "thanks" }
   ];
 
   const POSTCARD_ART = {
@@ -277,7 +277,13 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     route: "/assets/postcard-route.webp",
     star: "/assets/postcard-star.webp",
     garden: "/assets/postcard-garden.webp",
-    night: "/assets/postcard-night.webp"
+    night: "/assets/postcard-night.webp",
+    stamp: "/assets/postcard-stamp.webp",
+    tea: "/assets/postcard-tea.webp",
+    quiet: "/assets/postcard-quiet.webp",
+    rain: "/assets/postcard-rain.webp",
+    moon: "/assets/postcard-moon.webp",
+    thanks: "/assets/postcard-thanks.webp"
   };
 
   const BOT_AVATARS = {
@@ -8077,6 +8083,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     return `
       <div class="town-box">
         <img class="room-strip" src="/assets/town-strip.webp" alt="" loading="lazy" decoding="async">
+        <div class="town-mascot" aria-hidden="true"></div>
         <p class="town-lead">镇口今天也有邮差路过。登录之后，可以和他们互寄明信片，每天还会收到一封 NPC 来信。</p>
         <div class="town-bot-preview" aria-label="镇上的八位邮差">${faces}</div>
         <div class="town-empty">
@@ -8090,6 +8097,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     return `
       <div class="town-box">
         <img class="room-strip" src="/assets/town-strip.webp" alt="" loading="lazy" decoding="async">
+        <div class="town-mascot" aria-hidden="true"></div>
         <div class="town-loading" role="status" aria-live="polite">正在打开镇口…</div>
       </div>`;
   }

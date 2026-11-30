@@ -571,8 +571,62 @@ h3 {
   }
 }
 
-.exp-art {
-  object-position: center 55%;
+.exp-stage {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  padding: 4px;
+}
+
+.exp-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url(/assets/exp-map.webp) center / cover no-repeat;
+  opacity: 0.16;
+  pointer-events: none;
+}
+
+.exp-stage > * {
+  position: relative;
+}
+
+.town-mascot {
+  width: 104px;
+  height: 104px;
+  margin: -66px 14px 0 auto;
+  position: relative;
+  z-index: 2;
+  background-image: url(/assets/snail-walk.webp);
+  background-repeat: no-repeat;
+  background-size: 400% 100%;
+  background-position: 0% 50%;
+  animation: mascot-walk 1.6s steps(4) infinite;
+  filter: drop-shadow(0 8px 12px rgba(23, 35, 24, 0.30));
+  pointer-events: none;
+}
+
+@keyframes mascot-walk {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 100% 50%;
+  }
+}
+
+@media (max-width: 560px) {
+  .town-mascot {
+    width: 84px;
+    height: 84px;
+    margin: -52px 8px 0 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .town-mascot {
+    animation: none;
+  }
 }
 
 .town-bot-preview {
@@ -6020,8 +6074,9 @@ h3 {
   border-radius: 14px;
   overflow: hidden;
   background:
-    linear-gradient(180deg, rgba(55, 82, 62, 0.94), rgba(27, 41, 32, 0.98)),
-    radial-gradient(circle at 80% 20%, rgba(242, 200, 109, 0.12), transparent 55%);
+    linear-gradient(180deg, rgba(20, 33, 24, 0.66), rgba(12, 22, 16, 0.8)),
+    radial-gradient(circle at 80% 20%, rgba(242, 200, 109, 0.1), transparent 55%),
+    url(/assets/night-board.webp) center / cover no-repeat;
   box-shadow: inset 0 0 0 1px rgba(240, 246, 230, 0.12);
   touch-action: manipulation;
   user-select: none;

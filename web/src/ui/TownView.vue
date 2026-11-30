@@ -1,6 +1,7 @@
 <template>
   <div class="town-box">
     <img class="room-strip" src="/assets/town-strip.webp" alt="" loading="lazy" decoding="async">
+    <div class="town-mascot" aria-hidden="true"></div>
     <div class="town-head">
       <p class="town-lead">镇口的邮差会互寄明信片。真人玩家和 NPC 都会回信，每天最多寄 5 张。</p>
       <button class="link-btn" type="button" @click="onRefresh">刷新</button>
