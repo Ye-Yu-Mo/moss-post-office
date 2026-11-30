@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{sync::Arc, time::Duration};
 
 use axum::{
     extract::State,
@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use crate::{
-    api::{now, public_stats, MAX_SAVE_BYTES, SESSION_SECONDS},
+    api::{now, public_stats, MAX_REGISTER_SAVE_BYTES, SESSION_SECONDS},
     auth,
     db::SessionUser,
     error::ApiError,
@@ -66,6 +66,17 @@ pub async fn register(
     State(state): State<Arc<AppState>>,
     Json(request): Json<RegisterRequest>,
 ) -> Result<Json<AuthResponse>, ApiError> {
+    // Every account can hold a save, so an unauthenticated flood of cheap
+    // registrations would otherwise fill disk. Bound account creation.
+    if !state
+        .limiter
+        .allow("auth:register:hour", state.register_per_hour, Duration::from_secs(3600))
+        || !state
+            .limiter
+            .allow("auth:register:day", state.register_per_day, Duration::from_secs(86_400))
+    {
+        return Err(ApiError::RateLimited);
+    }
     let (username, username_key) = validate_username(&request.username)?;
     if !auth::is_hex_64(&request.verifier) {
         return Err(ApiError::BadRequest("verifier must be 64 hex characters"));
@@ -75,7 +86,7 @@ pub async fn register(
     let save_payload = match request.save {
         Some(save) => {
             let text = serde_json::to_string(&save)?;
-            if text.len() > MAX_SAVE_BYTES {
+            if text.len() > MAX_REGISTER_SAVE_BYTES {
                 return Err(ApiError::TooLarge);
             }
             Some(text)
@@ -124,6 +135,12 @@ pub async fn challenge(
     State(state): State<Arc<AppState>>,
     Json(request): Json<ChallengeRequest>,
 ) -> Result<Json<ChallengeResponse>, ApiError> {
+    if !state
+        .limiter
+        .allow("auth:challenge", 300, Duration::from_secs(60))
+    {
+        return Err(ApiError::RateLimited);
+    }
     if request.username.trim().chars().count() > 24 {
         return Err(ApiError::BadRequest("username is too long"));
     }
@@ -147,6 +164,20 @@ pub async fn login(
     State(state): State<Arc<AppState>>,
     Json(request): Json<LoginRequest>,
 ) -> Result<Json<AuthResponse>, ApiError> {
+    if !state
+        .limiter
+        .allow("auth:login", 120, Duration::from_secs(60))
+    {
+        return Err(ApiError::RateLimited);
+    }
+    let username_key = auth::normalize_username(&request.username);
+    if !state.limiter.allow(
+        &format!("auth:login:user:{username_key}"),
+        20,
+        Duration::from_secs(600),
+    ) {
+        return Err(ApiError::RateLimited);
+    }
     let nonce = request.nonce.trim();
     let proof = request.proof.trim();
     if nonce.len() < 20 || nonce.len() > 128 || !auth::is_hex_64(proof) {
@@ -158,7 +189,6 @@ pub async fn login(
         return Err(ApiError::InvalidCredentials);
     }
 
-    let username_key = auth::normalize_username(&request.username);
     let mut user = state.db.user_by_username(username_key.clone()).await?;
     if user.is_none() {
         let legacy_key = auth::legacy_username_key(&request.username);

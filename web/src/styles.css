@@ -27,7 +27,10 @@
   --berry-light: #e7a1aa;
   --butter: #f2c86d;
   --butter-deep: #d5a63f;
+  --butter-ink: #6b4d10;
   --lavender: #9f96c7;
+  --lavender-ink: #6b6494;
+  --berry-ink: #fff8ee;
 
   --sky: #d8ede8;
   --sky-deep: #bae0d7;
@@ -105,7 +108,10 @@
     --berry-light: #813a48;
     --butter: #f2c86d;
     --butter-deep: #f4d98f;
+    --butter-ink: #f6dc9c;
     --lavender: #b4abdd;
+    --lavender-ink: #b4abdd;
+    --berry-ink: #3a1218;
 
     --sky: #172a32;
     --sky-deep: #2a4245;
@@ -1031,6 +1037,7 @@ h3 {
 
 .buy-switch button {
   min-width: 35px;
+  min-height: 24px;
   padding: 4px 7px;
   border: 0;
   border-radius: 999px;
@@ -1062,6 +1069,9 @@ h3 {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  min-width: 28px;
+  min-height: 24px;
+  justify-content: center;
   padding: 9px 0 10px;
   border: 0;
   background: transparent;
@@ -2020,6 +2030,13 @@ h3 {
 
 .link-btn:hover {
   color: var(--ink);
+}
+
+.shop-foot .link-btn,
+.page-foot .link-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
 }
 
 /* ---------- gift letter ---------- */
@@ -3915,7 +3932,7 @@ h3 {
 
 .expedition-kicker {
   display: block;
-  color: var(--lavender);
+  color: var(--lavender-ink);
   font-family: var(--font-display);
   font-size: 9.5px;
   letter-spacing: 0.1em;
@@ -5742,7 +5759,7 @@ h3 {
 
 .nw-talent.is-maxed {
   border-color: rgba(98, 141, 101, 0.5);
-  background: #f3faf0;
+  background: var(--paper-2);
   cursor: default;
 }
 
@@ -5796,7 +5813,7 @@ h3 {
   padding: 2px 7px;
   border-radius: 999px;
   background: rgba(242, 200, 109, 0.22);
-  color: #7a5a17;
+  color: var(--butter-ink);
   font-family: var(--font-data);
   font-size: 10.5px;
   white-space: nowrap;
@@ -5847,7 +5864,7 @@ h3 {
 }
 
 .nw-oil b {
-  color: var(--butter-deep);
+  color: var(--butter-ink);
 }
 
 .nw-base.is-low b {
@@ -5927,6 +5944,13 @@ h3 {
   background: transparent;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+}
+
+.nw-cell:focus-visible {
+  outline: 3px solid var(--butter);
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 2px #102018;
+  z-index: 3;
 }
 
 .nw-cell::after {
@@ -6358,6 +6382,14 @@ h3 {
   font-size: 15px;
   font-weight: 400;
   color: var(--ink);
+}
+
+.nw-replay {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  font-size: 12px;
 }
 
 .nw-modifier .nw-reroll {
@@ -6892,7 +6924,7 @@ h3 {
   padding: 0 4px;
   border-radius: 999px;
   background: var(--berry);
-  color: #fff8ee;
+  color: var(--berry-ink);
   font-family: var(--font-data);
   font-size: 10px;
   line-height: 16px;
@@ -7056,7 +7088,7 @@ h3 {
   padding: 6px 9px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: rgba(255, 250, 240, 0.7);
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
 }
 
 .nw-wave-label {
@@ -7098,7 +7130,7 @@ h3 {
 
 .nw-wave-fog {
   margin-left: auto;
-  color: var(--lavender);
+  color: var(--lavender-ink);
   font-size: 11px;
 }
 
@@ -7335,7 +7367,7 @@ h3 {
 
 .nw-boon:hover {
   border-color: var(--moss);
-  background: #f3faf0;
+  background: var(--paper-2);
 }
 
 .nw-boon-icon {
@@ -7364,7 +7396,7 @@ h3 {
   padding: 1px 6px;
   border-radius: 999px;
   background: rgba(242, 200, 109, 0.22);
-  color: #7a5a17;
+  color: var(--butter-ink);
   font-size: 10px;
 }
 

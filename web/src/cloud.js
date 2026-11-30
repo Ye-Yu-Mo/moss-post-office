@@ -1,4 +1,4 @@
-const ACCOUNT_KEY = "moss-post-office.account.v1";
+export const ACCOUNT_KEY = "moss-post-office.account.v1";
 const TIMEOUT_MS = 8000;
 
 export class CloudError extends Error {

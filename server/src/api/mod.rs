@@ -20,6 +20,7 @@ use axum::{
 use crate::AppState;
 
 pub(crate) const MAX_SAVE_BYTES: usize = 512 * 1024;
+pub(crate) const MAX_REGISTER_SAVE_BYTES: usize = 64 * 1024;
 pub(crate) const SESSION_SECONDS: i64 = 30 * 24 * 60 * 60;
 
 pub fn router() -> Router<Arc<AppState>> {

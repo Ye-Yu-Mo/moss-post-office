@@ -5,9 +5,11 @@ The password is never stored: this derives the same PBKDF2 verifier the
 browser uses, then replaces the row in PostgreSQL and drops the user's
 sessions. Values are passed to psql as variables, not interpolated into SQL.
 
-Local PostgreSQL:
+Local PostgreSQL (pass the URL through the environment so it never shows in
+`ps aux`, which also keeps any password out of process listings):
 
-    python3 scripts/reset_password.py --database-url postgres://localhost/moss --username BDD
+    MOSS_DATABASE_URL=postgres://localhost/moss \
+        python3 scripts/reset_password.py --username BDD
 
 Postgres running in Docker (the production setup):
 
@@ -20,6 +22,7 @@ For automation, pass --password-stdin and pipe one line into stdin.
 import argparse
 import getpass
 import hashlib
+import os
 import subprocess
 import sys
 import unicodedata
@@ -51,8 +54,8 @@ def main() -> int:
     parser.add_argument("--username", required=True, help="display username, case-insensitive")
     parser.add_argument(
         "--database-url",
-        default=None,
-        help="postgres://... URL (omit when using --docker-container)",
+        default=os.environ.get("MOSS_DATABASE_URL"),
+        help="postgres://... URL; defaults to $MOSS_DATABASE_URL (omit when using --docker-container)",
     )
     parser.add_argument("--docker-container", default=None, help="run psql inside this container")
     parser.add_argument("--db-user", default="moss", help="database user for docker mode")
@@ -109,19 +112,20 @@ def main() -> int:
             "ON_ERROR_STOP=1",
         ]
 
-    command.extend(
-        [
-            "-v",
-            f"username_key={username_key}",
-            "-v",
-            f"verifier={verifier}",
-            "-f",
-            "-",
-        ]
+    command.extend(["-f", "-"])
+    # Never pass the verifier (login-equivalent) on the command line: a local
+    # user could read it back out of /proc and then sign in as this account.
+    def psql_literal(value: str) -> str:
+        return "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'"
+
+    script = (
+        f"\\set username_key {psql_literal(username_key)}\n"
+        f"\\set verifier {psql_literal(verifier)}\n"
+        + SQL
     )
     result = subprocess.run(
         command,
-        input=SQL,
+        input=script,
         text=True,
         capture_output=True,
     )

@@ -25,7 +25,7 @@
           class="link-btn"
           type="button"
           :aria-pressed="snapshot.paused"
-          :aria-label="snapshot.paused ? '继续守夜' : '暂停守夜（选补给时也可以暂停）'"
+          aria-label="暂停守夜"
           @click="handlers.onPause"
         >
           {{ snapshot.paused ? "继续" : "暂停" }}
@@ -39,9 +39,6 @@
         <b id="nw-boons-title">波间补给</b>
         <small>选一项，下一波开始前生效（{{ Math.ceil(snapshot.breakLeft) }} 秒后自动跳过；按“暂停”可以停下来慢慢选）</small>
       </div>
-      <p class="sr-only" aria-live="polite">
-        波间补给出现：{{ snapshot.boons.map((boon) => boon.name).join("、") }}。倒计时 {{ Math.ceil(snapshot.breakLeft) }} 秒，按暂停可以停下。
-      </p>
       <div class="nw-boon-grid">
         <button
           v-for="boon in snapshot.boons"
@@ -57,6 +54,9 @@
         </button>
       </div>
     </div>
+
+    <p class="sr-only" aria-live="polite">{{ boonAnnouncement }}</p>
+    <p class="sr-only" aria-live="polite">{{ statusAnnouncement }}</p>
 
     <div v-if="snapshot.nextWave.enemies.length" class="nw-wave-preview">
       <span class="nw-wave-label">{{ snapshot.nextWave.label }} · {{ snapshot.nextWave.number }}/{{ snapshot.waveTotal }}</span>
@@ -84,9 +84,12 @@
     </div>
 
     <div
+      ref="boardRef"
       class="nw-board"
       role="group"
-      aria-label="守夜棋盘，5 行 8 列"
+      aria-label="守夜棋盘，5 行 8 列；方向键移动，回车种植"
+      tabindex="-1"
+      :inert="isOver"
       :class="{ 'is-break': snapshot.phase === 'break', 'is-over': isOver, 'is-deep': snapshot.deepFog.active }"
     >
       <div class="nw-lanes" aria-hidden="true">
@@ -97,8 +100,9 @@
 
       <div class="nw-grid">
         <button
-          v-for="cell in cells"
+          v-for="(cell, index) in cells"
           :key="cell.key"
+          ref="cellRefs"
           class="nw-cell"
           :class="{
             'is-spot': cell.spot === 'place',
@@ -107,8 +111,11 @@
           }"
           type="button"
           :disabled="cell.blocked"
+          :tabindex="index === activeCellIndex ? 0 : -1"
           :aria-label="cell.blocked ? `第 ${cell.row + 1} 行第 ${cell.col + 1} 格，雾障，不能种植` : cell.tower ? `第 ${cell.row + 1} 行第 ${cell.col + 1} 格，${cell.tower.name}，生命 ${cell.tower.hp}` : `第 ${cell.row + 1} 行第 ${cell.col + 1} 格`"
           @click="handleCell(cell)"
+          @focus="focusIndex = index"
+          @keydown="onCellKeydown($event, index)"
         >
           <span v-if="cell.blocked" class="nw-blocked" aria-hidden="true" v-html="icons.mist || ''"></span>
           <span v-else-if="cell.tower" class="nw-unit" :class="{ 'is-fusion': cell.tower.fusion, 'is-tier2': cell.tower.tier >= 2, 'is-aura': cell.tower.aura }">
@@ -152,8 +159,10 @@
       class="nw-overlay nw-overlay-done"
       :class="snapshot.result.won ? 'is-win' : 'is-lose'"
       role="dialog"
+      aria-modal="true"
       aria-labelledby="nw-result-title"
       tabindex="-1"
+      @keydown="onResultKeydown"
     >
       <p class="nw-overlay-kicker">{{ snapshot.result.won ? "天亮了" : "雾还没散" }}</p>
       <h2 id="nw-result-title">{{ snapshot.result.won ? `第 ${snapshot.result.level} 夜守住了` : `第 ${snapshot.result.level} 夜失守` }}</h2>
@@ -182,7 +191,7 @@
       <span class="nw-tool-hint">{{ shovel ? "点一株植物铲掉，返还一半灯油。" : "选一张卡再点格子；融合体和普通植物都能铲。" }}</span>
     </div>
 
-    <div class="nw-cards">
+    <div class="nw-cards" :inert="isOver">
       <button
         v-for="card in snapshot.cards"
         :key="card.id"
@@ -230,15 +239,70 @@ const isOver = computed(
 );
 const shovel = ref(false);
 const resultBox = ref(null);
+const boardRef = ref(null);
+const cellRefs = ref([]);
+const focusIndex = ref(0);
+const boonAnnouncement = ref("");
+const statusAnnouncement = ref("");
+let lastBoonKey = "";
 
 // The result card is a dialog outside the board: move focus so keyboard and
-// screen-reader players land on the outcome and its two actions.
+// screen-reader players land on the outcome and its two actions, and scroll it
+// above the fixed mobile nav and the reward toast.
 watch(isOver, (over) => {
   if (!over) return;
   nextTick(() => {
-    if (resultBox.value) resultBox.value.focus({ preventScroll: true });
+    const box = resultBox.value;
+    if (!box) return;
+    box.focus({ preventScroll: true });
+    box.scrollIntoView({ block: "center", inline: "nearest" });
   });
 });
+
+// Announce a new set of boons once, without re-reading the live countdown.
+watch(
+  () => (snapshot.value?.boons || []).map((boon) => boon.id).join(","),
+  (key) => {
+    if (!key || key === lastBoonKey) return;
+    lastBoonKey = key;
+    const list = (snapshot.value?.boons || [])
+      .map((boon) => `${boon.name}：${boon.desc}`)
+      .join("；");
+    boonAnnouncement.value = `波间补给出现。${list}。十二秒后自动跳过，按暂停可以停下。`;
+  }
+);
+
+// When a wave starts (including after a boon), keep keyboard focus in play.
+watch(
+  () => snapshot.value?.phase,
+  (next, previous) => {
+    if (next === "running" && (previous === "ready" || previous === "break")) {
+      nextTick(() => boardRef.value?.focus({ preventScroll: true }));
+    }
+  }
+);
+
+function onResultKeydown(event) {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    handlers.onClose();
+    return;
+  }
+  if (event.key !== "Tab") return;
+  const box = resultBox.value;
+  if (!box) return;
+  const buttons = Array.from(box.querySelectorAll("button:not([disabled])"));
+  if (!buttons.length) return;
+  const first = buttons[0];
+  const last = buttons[buttons.length - 1];
+  if (event.shiftKey && (document.activeElement === first || document.activeElement === box)) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
+}
 
 function toggleShovel() {
   shovel.value = !shovel.value;
@@ -251,11 +315,27 @@ function selectCard(id) {
 
 function handleCell(cell) {
   if (cell.blocked) return;
+  const where = `第 ${cell.row + 1} 行第 ${cell.col + 1} 格`;
   if (shovel.value) {
-    if (cell.tower) handlers.onSell(cell.col, cell.row);
+    if (!cell.tower) {
+      statusAnnouncement.value = `${where}没有植物。`;
+      return;
+    }
+    const result = handlers.onSell(cell.col, cell.row);
+    statusAnnouncement.value = result && result.ok
+      ? `铲掉了${result.name}，退回 ${result.refund} 灯油。`
+      : `${where}没有植物。`;
     return;
   }
-  handlers.onCell(cell.col, cell.row);
+  const result = handlers.onCell(cell.col, cell.row);
+  if (!result) return;
+  if (result.ok) {
+    statusAnnouncement.value = result.fused
+      ? `${where}融合成了${result.name}。`
+      : `种下了${result.name}，${where}。`;
+  } else {
+    statusAnnouncement.value = `${where}种不下。`;
+  }
 }
 
 const medalNote = computed(() => {
@@ -294,6 +374,66 @@ const cells = computed(() => {
   }
   return list;
 });
+
+const activeCellIndex = computed(() => {
+  const list = cells.value;
+  const current = list[focusIndex.value];
+  if (current && !current.blocked) return focusIndex.value;
+  const first = list.findIndex((cell) => !cell.blocked);
+  return first < 0 ? 0 : first;
+});
+
+function focusCell(index) {
+  focusIndex.value = index;
+  nextTick(() => cellRefs.value[index]?.focus());
+}
+
+function moveFocus(index, deltaCol, deltaRow) {
+  const list = cells.value;
+  const cell = list[index];
+  if (!cell) return;
+  let col = cell.col + deltaCol;
+  let row = cell.row + deltaRow;
+  while (row >= 0 && row < NW_LANES && col >= 0 && col < NW_COLS) {
+    const next = row * NW_COLS + col;
+    if (list[next] && !list[next].blocked) {
+      focusCell(next);
+      return;
+    }
+    col += deltaCol;
+    row += deltaRow;
+  }
+}
+
+function onCellKeydown(event, index) {
+  const steps = {
+    ArrowUp: [0, -1],
+    ArrowDown: [0, 1],
+    ArrowLeft: [-1, 0],
+    ArrowRight: [1, 0]
+  };
+  if (steps[event.key]) {
+    event.preventDefault();
+    moveFocus(index, ...steps[event.key]);
+    return;
+  }
+  if (event.key !== "Home" && event.key !== "End") return;
+  event.preventDefault();
+  const row = Math.floor(index / NW_COLS);
+  const start = row * NW_COLS;
+  const cellsInRow = cells.value.slice(start, start + NW_COLS);
+  if (event.key === "Home") {
+    const first = cellsInRow.findIndex((cell) => !cell.blocked);
+    if (first >= 0) focusCell(start + first);
+  } else {
+    for (let offset = cellsInRow.length - 1; offset >= 0; offset -= 1) {
+      if (!cellsInRow[offset].blocked) {
+        focusCell(start + offset);
+        break;
+      }
+    }
+  }
+}
 
 const hintText = computed(() => {
   const source = snapshot.value;

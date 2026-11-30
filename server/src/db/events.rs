@@ -7,13 +7,36 @@ pub struct NewEvent {
 }
 
 impl Db {
-    pub async fn insert_events(
+    /// Inserts a batch and charges it to the viewer's daily telemetry quota.
+    /// Returns false when the quota would be exceeded; nothing is written.
+    pub async fn insert_events_with_quota(
         &self,
         user_id: String,
         events: Vec<NewEvent>,
+        bytes: i64,
+        daily_cap: i64,
         created_at: i64,
-    ) -> Result<(), ApiError> {
+    ) -> Result<bool, ApiError> {
         let mut tx = self.pool().begin().await?;
+        let day = created_at / 86_400;
+        let charged = sqlx::query(
+            "INSERT INTO event_usage (user_id, day, bytes)
+             VALUES ($1, $2, $3)
+             ON CONFLICT (user_id, day) DO UPDATE
+             SET bytes = event_usage.bytes + EXCLUDED.bytes
+             WHERE event_usage.bytes + EXCLUDED.bytes <= $4
+             RETURNING bytes",
+        )
+        .bind(&user_id)
+        .bind(day)
+        .bind(bytes)
+        .bind(daily_cap)
+        .fetch_optional(&mut *tx)
+        .await?;
+        if charged.is_none() {
+            tx.rollback().await?;
+            return Ok(false);
+        }
         for event in events {
             sqlx::query(
                 "INSERT INTO events (user_id, name, payload, client_ts, created_at)
@@ -27,7 +50,14 @@ impl Db {
             .execute(&mut *tx)
             .await?;
         }
+        // Keep the table bounded: one sweep per hour, 30-day retention.
+        if created_at % 3600 < 60 {
+            sqlx::query("DELETE FROM events WHERE created_at < $1")
+                .bind(created_at - 30 * 86_400)
+                .execute(&mut *tx)
+                .await?;
+        }
         tx.commit().await?;
-        Ok(())
+        Ok(true)
     }
 }

@@ -42,7 +42,7 @@ async fn test_db() -> Db {
 }
 
 async fn test_app() -> Router {
-    build_router(Arc::new(AppState { db: test_db().await }))
+    build_router(Arc::new(AppState::new(test_db().await)))
 }
 
 async fn json_body(response: axum::response::Response) -> Value {
@@ -120,6 +120,14 @@ fn save_request(token: &str, base_revision: u64, payload: Value) -> Request<Body
             })
             .to_string(),
         ))
+        .unwrap()
+}
+
+fn events_request(token: &str, events: Vec<Value>) -> Request<Body> {
+    Request::post("/v1/events")
+        .header(header::AUTHORIZATION, format!("Bearer {token}"))
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(json!({ "events": events }).to_string()))
         .unwrap()
 }
 
@@ -209,6 +217,66 @@ async fn usernames_are_case_insensitive_and_unique() {
         .unwrap();
     assert_eq!(response.status(), StatusCode::CONFLICT);
     assert_eq!(json_body(response).await["error"], "username_taken");
+}
+
+#[tokio::test]
+async fn invisible_username_variants_are_rejected() {
+    let app = test_app().await;
+    register_ok(&app, "mosskeeper", None).await;
+    for suffix in ["\u{FE0F}", "\u{206A}", "\u{1D173}", "\u{E0100}"] {
+        let name = format!("mosskeeper{suffix}");
+        let response = app
+            .clone()
+            .oneshot(register_request(&name, None))
+            .await
+            .unwrap();
+        assert_eq!(
+            response.status(),
+            StatusCode::BAD_REQUEST,
+            "suffix {suffix:?} should be rejected"
+        );
+    }
+}
+
+#[tokio::test]
+async fn registration_is_rate_limited() {
+    let app = test_app().await;
+    for index in 0..30 {
+        register_ok(&app, &format!("rate{index:02}"), None).await;
+    }
+    let response = app
+        .clone()
+        .oneshot(register_request("rate30", None))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(response.headers().get(header::RETRY_AFTER).unwrap(), "60");
+}
+
+#[tokio::test]
+async fn event_batches_are_quota_limited() {
+    let app = test_app().await;
+    let registered = register_ok(&app, "telemetry", None).await;
+    let token = registered["token"].as_str().unwrap().to_string();
+
+    let small = vec![json!({ "name": "boot", "ts": 1, "data": { "v": 1 } })];
+    let response = app
+        .clone()
+        .oneshot(events_request(&token, small))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+
+    // 50 × ~7 KB payloads are far past the 128 KB daily telemetry quota.
+    let big = (0..50)
+        .map(|_| json!({ "name": "probe", "ts": 1, "data": { "blob": "x".repeat(7000) } }))
+        .collect();
+    let response = app
+        .clone()
+        .oneshot(events_request(&token, big))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::TOO_MANY_REQUESTS);
 }
 
 #[tokio::test]

@@ -1,5 +1,5 @@
 use axum::{
-    http::StatusCode,
+    http::{header, HeaderValue, StatusCode},
     response::{IntoResponse, Response},
     Json,
 };
@@ -22,6 +22,8 @@ pub enum ApiError {
     UsernameTaken,
     #[error("payload too large")]
     TooLarge,
+    #[error("too many requests")]
+    RateLimited,
     #[error("internal error: {0}")]
     Internal(String),
 }
@@ -75,6 +77,12 @@ impl IntoResponse for ApiError {
                 "payload is larger than the limit",
                 None,
             ),
+            ApiError::RateLimited => (
+                StatusCode::TOO_MANY_REQUESTS,
+                "rate_limited",
+                "too many requests; try again later",
+                None,
+            ),
             ApiError::Internal(error) => {
                 tracing::error!(%error, "internal error");
                 (
@@ -90,7 +98,13 @@ impl IntoResponse for ApiError {
         if let Some(revision) = revision {
             body["revision"] = json!(revision);
         }
-        (status, Json(body)).into_response()
+        let mut response = (status, Json(body)).into_response();
+        if status == StatusCode::TOO_MANY_REQUESTS {
+            response
+                .headers_mut()
+                .insert(header::RETRY_AFTER, HeaderValue::from_static("60"));
+        }
+        response
     }
 }
 

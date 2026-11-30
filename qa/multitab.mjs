@@ -19,7 +19,7 @@ function check(name, ok, detail = "") {
 // Write stamps and force the app's own save path (hide + show). This mirrors
 // closing the lid or switching tabs, which is when a real conflict shows up.
 const FORCE_SAVE = (value) => {
-  window.__moss.state().stamps = value;
+  if (value !== null && value !== undefined) window.__moss.state().stamps = value;
   Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
   document.dispatchEvent(new Event("visibilitychange"));
   Object.defineProperty(document, "hidden", { configurable: true, get: () => false });
@@ -105,6 +105,51 @@ async function main() {
   await p1.waitForTimeout(5600);
   const writes = await p1.evaluate(() => window.__saveWrites);
   check("idle autosave does not churn identical saves", writes <= 1, String(writes));
+
+  // A failed write of an unchanged save must not poison adoption forever.
+  const failWrites = async (page) => {
+    await page.evaluate((key) => {
+      const original = Storage.prototype.setItem;
+      window.__restoreWrites = () => {
+        Storage.prototype.setItem = original;
+      };
+      Storage.prototype.setItem = function (name, value) {
+        if (name === key) throw new Error("quota");
+        return original.call(this, name, value);
+      };
+    }, SAVE_KEY);
+  };
+  const restoreWrites = (page) =>
+    page.evaluate(() => window.__restoreWrites && window.__restoreWrites());
+
+  await failWrites(p2);
+  await p2.evaluate(FORCE_SAVE, null);
+  await p2.waitForTimeout(200);
+  await restoreWrites(p2);
+  await p1.evaluate(FORCE_SAVE, 9000);
+  await p2.waitForTimeout(500);
+  check(
+    "an unchanged failed save does not block adoption",
+    (await memory(p2)) === 9000,
+    String(await memory(p2))
+  );
+
+  // If this tab has changed data it never managed to persist, a storage event
+  // must not throw that work away in favour of the other tab.
+  await p2.evaluate(() => {
+    window.__moss.state().stamps = 4200;
+  });
+  await failWrites(p2);
+  await p2.evaluate(FORCE_SAVE, null);
+  await p2.waitForTimeout(200);
+  await restoreWrites(p2);
+  await p1.evaluate(FORCE_SAVE, 12000);
+  await p2.waitForTimeout(500);
+  check(
+    "unsaved local work is kept when the other tab saves",
+    (await memory(p2)) === 4200,
+    String(await memory(p2))
+  );
 
   check("no page errors", errors.length === 0, errors.slice(0, 3).join(" | "));
 

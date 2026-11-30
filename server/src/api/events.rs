@@ -13,6 +13,7 @@ use crate::{
 
 const MAX_EVENT_BYTES: usize = 8 * 1024;
 const MAX_EVENTS_PER_BATCH: usize = 50;
+const DAILY_EVENT_BYTES: i64 = 128 * 1024;
 
 #[derive(Deserialize)]
 pub struct EventItem {
@@ -40,6 +41,7 @@ pub async fn post_events(
     }
 
     let mut rows = Vec::with_capacity(request.events.len());
+    let mut total_bytes = 0usize;
     for event in request.events {
         let name = event.name.trim().to_string();
         if name.is_empty() || name.len() > 64 {
@@ -55,6 +57,7 @@ pub async fn post_events(
             }
             None => None,
         };
+        total_bytes += name.len() + payload.as_deref().map_or(0, str::len) + 64;
         rows.push(NewEvent {
             name,
             payload,
@@ -63,7 +66,19 @@ pub async fn post_events(
     }
 
     let accepted = rows.len();
-    state.db.insert_events(context.user.id, rows, now()).await?;
+    let stored = state
+        .db
+        .insert_events_with_quota(
+            context.user.id,
+            rows,
+            total_bytes as i64,
+            DAILY_EVENT_BYTES,
+            now(),
+        )
+        .await?;
+    if !stored {
+        return Err(ApiError::RateLimited);
+    }
 
     Ok(Json(json!({ "accepted": accepted })))
 }

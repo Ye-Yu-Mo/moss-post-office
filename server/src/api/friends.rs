@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{sync::Arc, time::Duration};
 
 use axum::{
     extract::{Path, State},
@@ -55,6 +55,14 @@ pub async fn send_friend_request(
     Json(request): Json<RequestFriend>,
 ) -> Result<Json<Value>, ApiError> {
     let context = require_user(&state, &headers).await?;
+    // Friend codes are the only lookup-by-secret surface; slow down scanning.
+    if !state.limiter.allow(
+        &format!("friends:request:{}", context.user.id),
+        20,
+        Duration::from_secs(600),
+    ) {
+        return Err(ApiError::RateLimited);
+    }
     let code = request.code.trim().to_ascii_uppercase();
     if code.len() != 6 {
         return Err(ApiError::BadRequest("invalid friend code"));

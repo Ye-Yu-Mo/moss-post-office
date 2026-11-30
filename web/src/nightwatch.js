@@ -552,7 +552,7 @@ export function nightHpScale(level) {
 }
 
 export function nightStartOil(level) {
-  return Math.min(240, NW_START_OIL + (Math.max(1, level) - 1) * 22);
+  return Math.min(480, NW_START_OIL + (Math.max(1, level) - 1) * 36);
 }
 
 export function nightRewards(level) {
@@ -618,6 +618,10 @@ export function createNightWatch({
   const hpMul = nightHpScale(nightLevel) * mod.hp * deep.hp;
   const speedMul =
     (1 + Math.min(0.35, 0.03 * (nightLevel - 1))) * mod.speed * deep.speed;
+  // Flat oil + flat tower damage against quadratic HP created a wall around
+  // night 10-16. Both now grow with the night, more slowly than enemy HP.
+  const nightPower = 1 + Math.min(1.6, 0.05 * (nightLevel - 1));
+  const nightOilScale = 1 + Math.min(1.2, 0.06 * (nightLevel - 1));
   const baseMax = NW_BASE_HP + bonus.baseHp;
 
   let phase = "ready";
@@ -780,13 +784,16 @@ export function createNightWatch({
   }
 
   function hurt(enemy, damage, def) {
-    enemy.hp -= damage * bonus.damage;
+    enemy.hp -= damage * bonus.damage * nightPower;
     if (def && def.slow) {
       enemy.slowUntil = simTime + (def.slowFor || 2);
       enemy.slowFactor = 1 - def.slow;
     }
     if (def && def.poison) {
-      enemy.poisonDps = Math.max(enemy.poisonDps || 0, def.poison * mod.poison);
+      enemy.poisonDps = Math.max(
+        enemy.poisonDps || 0,
+        def.poison * mod.poison * nightPower
+      );
       enemy.poisonUntil = simTime + (def.poisonFor || 4);
     }
   }
@@ -955,7 +962,15 @@ export function createNightWatch({
     if (!dt) return;
     simTime += dt;
     effects = [];
-    oil = Math.min(999, oil + (1.4 + bonus.drip + boonDrip) * mod.oil * deep.oil * dt);
+    oil = Math.min(
+      999,
+      oil +
+        (1.4 + bonus.drip + boonDrip) *
+          mod.oil *
+          deep.oil *
+          nightOilScale *
+          dt
+    );
 
     if (phase === "break") {
       updateTowers(dt);
@@ -1036,6 +1051,23 @@ export function createNightWatch({
     if (baseHp <= 0) {
       finish(false);
       return;
+    }
+
+    // A tower rebuilt forever in front of one enemy could otherwise keep a
+    // wave alive indefinitely. After four minutes, remaining shadows slip
+    // past and hit the door.
+    if (phase === "running" && waveClock >= 240 && enemies.length) {
+      for (const enemy of enemies) {
+        const def = ENEMIES[enemy.type];
+        enemy.hp = 0;
+        enemy.leaked = true;
+        baseHp -= def ? def.damage : 5;
+      }
+      if (baseHp <= 0) {
+        baseHp = 0;
+        finish(false);
+        return;
+      }
     }
 
     if (

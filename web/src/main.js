@@ -847,7 +847,8 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     { id: "vigil3", branch: "vigil", name: "长夜", desc: "离线上限 2 → 4 小时，订单时限 +25%", cost: 3, requires: "vigil2" },
     { id: "pack1", branch: "pack", name: "远行背囊", desc: "远行开局干粮 +1", cost: 1 },
     { id: "pack2", branch: "pack", name: "备用信封", desc: "信件上限 +1，开局带 4 封", cost: 2, requires: "pack1" },
-    { id: "pack3", branch: "pack", name: "路口的地图", desc: "远行开局多 1 张随机牌", cost: 3, requires: "pack2" }
+    { id: "pack3", branch: "pack", name: "路口的地图", desc: "远行开局多 1 张随机牌", cost: 3, requires: "pack2" },
+    { id: "moonwell", branch: "pack", name: "续灯的油", desc: "全邮局 +10%（可反复点亮）", cost: 4, repeatable: true }
   ];
 
   const CONTRACTS = [
@@ -1249,6 +1250,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
   let stampAnchor = 0;
   let lastAutoStampAt = 0;
   let lastOrderAt = 0;
+  let lastOrderRepriceAt = 0;
   let lastEventCheckAt = 0;
   let nextEventAt = 0;
   let eventOpen = false;
@@ -1281,6 +1283,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
   let lastDispatchAt = 0;
   let lastSaveAt = 0;
   let lastToastTimeout = 0;
+  let lastToastFill = 0;
   let goldenHideTimeout = 0;
   let goldenScheduleTimeout = 0;
   let goldenVisible = false;
@@ -1397,8 +1400,17 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     clean.ordersDone = Math.floor(numberOr(raw.ordersDone));
     clean.contract = CONTRACTS.some((contract) => contract.id === raw.contract) ? raw.contract : "";
     if (Array.isArray(raw.moonTree)) {
-      clean.moonTree = [...new Set(raw.moonTree)]
-        .filter((id) => MOON_NODES.some((node) => node.id === id));
+      const seen = new Set();
+      clean.moonTree = raw.moonTree
+        .filter((id) => {
+          const node = MOON_NODES.find((candidate) => candidate.id === id);
+          if (!node) return false;
+          if (node.repeatable) return true;
+          if (seen.has(id)) return false;
+          seen.add(id);
+          return true;
+        })
+        .slice(0, 200);
     }
     if (Array.isArray(raw.offers)) {
       clean.offers = raw.offers.map(normalizeOffer).filter(Boolean).slice(0, 4);
@@ -1663,7 +1675,6 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       return true;
     } catch (error) {
       /* A private window can refuse storage; the game still runs. */
-      lastWriteFailed = true;
       return false;
     }
   }
@@ -1708,9 +1719,9 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       return false;
     }
     lastLocalText = text;
-    lastWriteFailed = false;
     // Only the timestamp moved (the other tab autosaved an idle game).
     if (incomingSignature === lastSaveSignature) return false;
+    const hadUnsaved = Boolean(lastSaveSignature) && saveSignature(state) !== lastSaveSignature;
     state = normalizeState(parsed);
     ownedUpgradeSet = new Set(state.upgrades);
     achievementSet = new Set(state.achievements);
@@ -1720,8 +1731,17 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     refreshLive();
     updateGoals();
     updateTabBadges();
+    refreshSoundButton();
+    syncBuySwitch();
+    applyWeatherUi();
+    syncCloudAccountFromStorage();
     if (options.announce !== false) {
-      showToast("另一个标签页更新了进度，已同步。", 2800);
+      showToast(
+        hadUnsaved
+          ? "另一个标签页更新了进度，本页未保存的操作已换成那份。"
+          : "另一个标签页更新了进度，已同步。",
+        3200
+      );
     }
     return true;
   }
@@ -1870,8 +1890,42 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     return (hasNode("vigil3") ? 1.25 : 1) * (contractMods().orderTime || 1);
   }
 
+  // Orders are priced off stable production: bell bursts and weather should
+  // not permanently inflate a board that can sit there for hours.
+  function orderRate() {
+    const perSecond = GENERATORS.reduce((total, gen) => {
+      if (!isGeneratorUnlocked(gen)) return total;
+      const owned = state.gens[gen.id] || 0;
+      return total + owned * gen.rate * generatorMilestoneMultiplier(gen);
+    }, 0);
+    return perSecond * ownedAllMultiplier() * moonMultiplier() * achievementMultiplier();
+  }
+
   function orderStampsFor(tier) {
-    return Math.max(150, Math.round(baseRate() * (90 + tier * 30)));
+    return Math.max(150, Math.round(orderRate() * (90 + tier * 30)));
+  }
+
+  // Offers are generated once, but production can grow by orders of
+  // magnitude while they sit on the counter. Keep them roughly in step
+  // with current income so the order loop never becomes worthless.
+  function repriceOffers() {
+    if (!state || !state.offers.length) return false;
+    let changed = false;
+    const rate = orderRate();
+    state.offers.forEach((offer) => {
+      const target = orderStampsFor(offer.tier);
+      const drifted =
+        !numberOr(offer.rate) ||
+        target >= offer.stamps * 1.6 ||
+        target <= offer.stamps / 1.6;
+      if (!drifted) return;
+      if (offer.stamps !== target || offer.rate !== rate) {
+        offer.stamps = target;
+        offer.rate = rate;
+        changed = true;
+      }
+    });
+    return changed;
   }
 
   function routeUnlockedForOrders(routeId) {
@@ -1898,6 +1952,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       target: Math.max(1, Math.floor(numberOr(raw.target, template.targets[tier]))),
       ink: Math.max(1, Math.floor(numberOr(raw.ink, template.ink[tier]))),
       stamps: Math.max(1, Math.floor(numberOr(raw.stamps, 150))),
+      rate: Math.max(0, numberOr(raw.rate)),
       minutes: Math.max(1, Math.floor(numberOr(raw.minutes, template.minutes[tier])))
     };
   }
@@ -1921,6 +1976,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       target: Math.max(1, Math.floor(numberOr(raw.target, template.targets[0]))),
       ink: Math.max(1, Math.floor(numberOr(raw.ink, template.ink[0]))),
       stamps: Math.max(1, Math.floor(numberOr(raw.stamps, 150))),
+      rewardScale: Math.max(0.5, numberOr(raw.rewardScale, 1)),
       acceptedAt: numberOr(raw.acceptedAt),
       expiresAt: numberOr(raw.expiresAt),
       progress,
@@ -1948,6 +2004,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       target: template.targets[level],
       ink: template.ink[level],
       stamps: orderStampsFor(level),
+      rate: orderRate(),
       minutes: template.minutes[level]
     };
   }
@@ -1963,6 +2020,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       state.nextOrderId += 1;
       state.offers.push(offer);
     }
+    repriceOffers();
   }
 
   function orderProgressValue(order) {
@@ -2005,7 +2063,9 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
   }
 
   function orderRewardStamps(order) {
-    return Math.max(1, Math.round(order.stamps * orderRewardScale()));
+    // Locked when the letter is accepted: choosing a contract afterwards must
+    // not retroactively boost (or penalise) work already underway.
+    return Math.max(1, Math.round(order.stamps * (order.rewardScale || 1)));
   }
 
   function orderMaterialCost(order) {
@@ -2263,10 +2323,16 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
 
   function showToast(message, duration = 4600) {
     window.clearTimeout(lastToastTimeout);
-    els.toast.textContent = message;
+    window.clearTimeout(lastToastFill);
+    // Reveal the live region first, then fill it on the next tick, so
+    // screen readers announce the message instead of a hidden-node change.
     els.toast.hidden = false;
+    lastToastFill = window.setTimeout(() => {
+      els.toast.textContent = message;
+    }, 20);
     lastToastTimeout = window.setTimeout(() => {
       els.toast.hidden = true;
+      els.toast.textContent = "";
     }, duration);
   }
 
@@ -3322,6 +3388,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       target: offer.target,
       ink: offer.ink,
       stamps: offer.stamps,
+      rewardScale: orderRewardScale(),
       acceptedAt: now,
       expiresAt: now + offer.minutes * 60 * 1000 * orderDeadlineScale(),
       progress: {},
@@ -3567,7 +3634,12 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
   }
 
   function nodeOwned(node) {
-    return hasNode(node.id);
+    return node.repeatable ? false : hasNode(node.id);
+  }
+
+  function nodeCount(node) {
+    if (!state) return 0;
+    return state.moonTree.filter((id) => id === node.id).length;
   }
 
   function nodeUnlocked(node) {
@@ -3578,6 +3650,10 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     if (nodeOwned(node)) return "已点亮";
     if (!nodeUnlocked(node)) return "先点亮上一格";
     if (moonPoints() < node.cost) return "邮戳不够";
+    if (node.repeatable) {
+      const count = nodeCount(node);
+      return count ? `再点一盏 · ${node.cost} 枚（已 ${count} 盏）` : `点亮 · ${node.cost} 枚`;
+    }
     return `点亮 · ${node.cost} 枚`;
   }
 
@@ -4814,6 +4890,8 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
             desc: node.desc,
             owned,
             fillable,
+            level: node.repeatable ? nodeCount(node) : owned ? 1 : 0,
+            repeatable: Boolean(node.repeatable),
             reason: nodeReason(node)
           };
         })
@@ -5074,6 +5152,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     mountNightWatchPanel(root, {
       handlers: {
         onOpen: openNightWatch,
+        onReplay: (level) => openNightWatch(level),
         onBuyTalent: buyNightTalent,
         onRerollModifier: rerollNightModifier,
         onRerollDeep: rerollNightDeep
@@ -5090,15 +5169,20 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
   function closeNightRoom() {
     if (
       nightEngine &&
-      (nightEngine.phase === "running" || nightEngine.phase === "break")
+      (nightEngine.phase === "running" || nightEngine.phase === "break") &&
+      !nightEngine.snapshot().paused
     ) {
-      showToast("离开守夜，这一夜先放下了。", 3000);
+      nightEngine.togglePause();
+      pushNightSnapshot();
+      showToast("先暂停了。再点一次导航会离开这一夜，进度不会保留。", 3600);
+      return false;
     }
     unmountNightWatch();
     unmountNightWatchPanel();
     stopNightClock();
     nightEngine = null;
     roomView.night = "panel";
+    return true;
   }
 
   function renderNightBattle() {
@@ -5135,6 +5219,9 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     nightEngine = null;
     renderNightPanel();
     refreshRoomNav();
+    window.requestAnimationFrame(() => {
+      roomEls.nightHost?.querySelector(".nw-start")?.focus({ preventScroll: true });
+    });
   }
 
   function buildNightPanel() {
@@ -5221,6 +5308,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       ...(progress.history || [])
     ].slice(0, 20);
     if (!result.won) {
+      progress.kills += result.kills;
       saveGame();
       showToast(`第 ${result.level} 夜没守住，门板被撞开了。`, 3600);
       return;
@@ -5305,13 +5393,14 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
         pushNightSnapshot();
       },
       onBoon: (id) => {
-        if (!nightEngine) return;
+        if (!nightEngine) return null;
         const result = nightEngine.chooseBoon(id);
         if (result.ok) showToast(`带上补给：${result.name}。`, 2400);
         pushNightSnapshot();
+        return result;
       },
       onSell: (col, row) => {
-        if (!nightEngine) return;
+        if (!nightEngine) return null;
         const result = nightEngine.sell(Number(col), Number(row));
         if (result.ok) {
           showToast(`铲掉了${result.name}，退回 ${result.refund} 灯油。`, 2200);
@@ -5319,13 +5408,15 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
           showToast("这一格没有植物。", 1800);
         }
         pushNightSnapshot();
+        return result;
       },
       onCell: (col, row) => {
-        if (!nightEngine) return;
+        if (!nightEngine) return null;
         const result = nightEngine.place(Number(col), Number(row));
         const isNewFusion = recordNightFusion(result);
         nightToastForPlace(result, { silentFuse: isNewFusion });
         pushNightSnapshot();
+        return result;
       },
       onPause: () => {
         if (!nightEngine) return;
@@ -5344,11 +5435,17 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     };
   }
 
-  function openNightWatch() {
+  function openNightWatch(level = null) {
     if (!state) return;
     if (activeRoom !== "night") navigateRoom("night");
+    const requested = Math.floor(Number(level));
+    const best = Math.max(1, state.nightWatch.best || 0);
+    const target =
+      Number.isFinite(requested) && requested >= 1 && requested <= best
+        ? requested
+        : Math.max(1, state.nightWatch.night);
     renderNightBattle();
-    startNightEngine(Math.max(1, state.nightWatch.night));
+    startNightEngine(target);
   }
 
   function buildMoonPanel() {
@@ -5452,7 +5549,12 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       unmountPostcardComposer();
     }
     if (activeRoom === "routes" && next !== "routes") closeRoutesRoom();
-    if (activeRoom === "night" && next !== "night") closeNightRoom();
+    if (activeRoom === "night" && next !== "night") {
+      if (!closeNightRoom()) {
+        if (!options.fromHash) writeRoomHash("night");
+        return;
+      }
+    }
     if (activeRoom === "hall" && next !== "hall") leaveHallRoom();
     if (!els.modal.hidden) closeModal();
 
@@ -6440,6 +6542,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     if (card) card.classList.toggle("is-wide", options.wide === true);
     els.modal.hidden = false;
     document.body.style.overflow = "hidden";
+    document.querySelector(".app-shell")?.setAttribute("inert", "");
 
     const dialog = els.modal.querySelector(".modal-card");
     window.setTimeout(() => {
@@ -6457,6 +6560,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     unmountEventModal();
     els.modal.hidden = true;
     document.body.style.overflow = "";
+    document.querySelector(".app-shell")?.removeAttribute("inert");
     modalAction = null;
     eventOpen = false;
     activeEvent = null;
@@ -6595,6 +6699,12 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
 
   function performPrestige() {
     if (!state) return;
+    // Finished-but-uncollected bags belong to this run; settle them before
+    // resetting runEarned, otherwise they would count toward the next run.
+    if (state.readyTrips.length) {
+      state.runEarned += state.readyTrips.reduce((sum, trip) => sum + trip.reward, 0);
+      state.readyTrips = [];
+    }
     const gained = currentMoonGain();
     if (gained < 1) return;
 
@@ -6701,6 +6811,14 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     suppressSaves = true;
     if (!writeSave(normalizeState(payload))) {
       suppressSaves = false;
+      // Force a pull/conflict next boot instead of letting a later push
+      // advertise the remote revision over an untouched local save.
+      if (account) {
+        account.dirty = true;
+        account.conflict = Math.max(account.conflict || 0, account.revision || 0);
+        cloudApi.saveAccount(account);
+        refreshAccountButton();
+      }
       showToast("本机存储空间不足，云端存档暂时写不进本机。请清理存储后重试。", 8000);
       return;
     }
@@ -6860,6 +6978,23 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     }
   }
 
+  // Another tab may have pushed a newer cloud revision. Merge the counters
+  // (never lower them) so this tab does not keep pushing a stale revision.
+  function syncCloudAccountFromStorage() {
+    if (!account || !account.token) return false;
+    const stored = cloudApi.loadAccount();
+    if (!stored || !stored.userId || stored.userId !== account.userId) return false;
+    const revision = Math.max(Number(account.revision) || 0, stored.revision || 0);
+    const conflict = Math.max(Number(account.conflict) || 0, stored.conflict || 0);
+    if (revision === account.revision && conflict === account.conflict) return false;
+    account.revision = revision;
+    account.conflict = conflict;
+    cloudApi.saveAccount(account);
+    refreshAccountButton();
+    if (els.modalBody.querySelector(".account-box")) renderAccountModal();
+    return true;
+  }
+
   function initCloud() {
     account = cloudApi.loadAccount();
     if (account) accountBaseDraft = account.base;
@@ -7007,9 +7142,21 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       writeSaveOwner(pending.userId);
       const remote = await cloudApi.pull(pending);
       if (remote) {
+        // Do not commit token/revision until the remote payload is actually
+        // in local storage; otherwise a quota failure leaves an account whose
+        // stale local save can later overwrite the good cloud one.
+        suppressSaves = true;
+        if (!writeSave(normalizeState(remote.payload))) {
+          suppressSaves = false;
+          return {
+            ok: false,
+            message: "本机存储空间不足，云端存档暂时写不进本机。请清理存储后再登录。"
+          };
+        }
         pending.revision = remote.revision;
+        writeSaveOwner(pending.userId);
         cloudApi.saveAccount(pending);
-        applyRemoteSave(remote.payload);
+        window.location.reload();
         return { ok: true };
       }
 
@@ -7946,6 +8093,9 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     if (!shouldWrite) return;
 
     if (!saved) {
+      // A failed write of an unchanged payload loses nothing; do not let it
+      // block adopting a newer save from another tab.
+      lastWriteFailed = changed;
       if (!saveFailureNotified) {
         saveFailureNotified = true;
         showToast("本机存档没写进去：存储空间不足。进度还在页面上，清理后会继续自动保存。", 7000);
@@ -7953,6 +8103,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       setText(els.saveNote, "没夹进邮册 · 存储空间不足");
       return;
     }
+    lastWriteFailed = false;
     saveFailureNotified = false;
     if (els.saveNote) {
       const now = new Date();
@@ -8191,7 +8342,12 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     });
 
     window.addEventListener("storage", (event) => {
+      if (event.key === cloudApi.ACCOUNT_KEY) {
+        syncCloudAccountFromStorage();
+        return;
+      }
       if (event.key !== SAVE_KEY || !event.newValue || !state) return;
+      if (lastWriteFailed) return;
       adoptLocalSaveText(event.newValue, { announce: true });
     });
 
@@ -8253,6 +8409,14 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       syncOrders();
       if (activeTab === "orders") refreshOrdersUi();
       lastOrderAt = now;
+    }
+
+    if (now - lastOrderRepriceAt >= 10_000) {
+      if (repriceOffers()) {
+        if (activeTab === "orders") refreshOrdersUi();
+        saveGame({ checkOtherTabs: true });
+      }
+      lastOrderRepriceAt = now;
     }
 
     if (now - lastEventCheckAt >= 1000) {
@@ -8348,6 +8512,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     lastAchievementAt = lastFrame;
     lastWeatherAt = lastFrame;
     lastDispatchAt = lastFrame;
+    lastOrderRepriceAt = lastFrame;
     lastSaveAt = lastFrame;
     sceneEffects.init();
     sceneEffects.setWeather(state.weatherId);

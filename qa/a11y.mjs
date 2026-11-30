@@ -69,6 +69,19 @@ async function main() {
     check(`[${width}] result and 收工 are not clipped`,
       Boolean(overlay && overlay.onScreen && overlay.closeVisible),
       JSON.stringify(overlay));
+    const hit = await page.evaluate(() => {
+      const card = document.querySelector(".nw-overlay-done");
+      const button = card && Array.from(card.querySelectorAll("button"))
+        .find((item) => item.textContent.includes("收工"));
+      if (!button) return null;
+      const rect = button.getBoundingClientRect();
+      const target = document.elementFromPoint(
+        rect.left + rect.width / 2,
+        rect.top + rect.height / 2
+      );
+      return { onButton: Boolean(target) && button.contains(target), target: target ? target.tagName : "" };
+    });
+    check(`[${width}] 收工 is the top element`, Boolean(hit && hit.onButton), JSON.stringify(hit));
     const closed = await page
       .locator(".nw-overlay-done button", { hasText: "收工" })
       .click()

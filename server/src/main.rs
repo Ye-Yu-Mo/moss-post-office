@@ -17,7 +17,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let db = Db::connect(&config.database_url)
         .await
         .map_err(|error| format!("open database: {error}"))?;
-    let state = Arc::new(AppState { db });
+    let env_u32 = |name: &str, fallback: u32| {
+        std::env::var(name)
+            .ok()
+            .and_then(|value| value.parse().ok())
+            .unwrap_or(fallback)
+    };
+    let state = Arc::new(AppState::with_limits(
+        db,
+        env_u32("MOSS_REGISTER_PER_HOUR", 30),
+        env_u32("MOSS_REGISTER_PER_DAY", 100),
+    ));
     let app = build_router(state);
 
     let address: SocketAddr = config.bind.parse()?;

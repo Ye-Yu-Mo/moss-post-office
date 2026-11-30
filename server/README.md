@@ -141,9 +141,11 @@ curl -sS -X PUT http://127.0.0.1:17322/v1/save \
 - `200 {"revision":2}`：成功
 - `409 {"error":"conflict","revision":3}`：`base_revision` 不是当前版本；客户端拉取最新后由玩家决定合并/覆盖
 - 首次上传用 `base_revision: 0`
-- 存档上限 512 KB
+- 存档上限：注册时 64 KB，登录后更新 512 KB
 
 ## 事件
+
+每个账号每天最多写入 128 KB 事件，超过返回 `429 rate_limited`；事件保留 30 天，写入时按小时机会式清理。
 
 ```bash
 curl -sS -X POST http://127.0.0.1:17322/v1/events \
@@ -245,7 +247,11 @@ python3 scripts/reset_password.py --docker-container moss-postgres \
   --db-user moss --db-name moss --username BDD
 ```
 
-脚本用 psql 变量传参，替换 verifier 并吊销该用户的全部会话；不会打印密码或 verifier。自动化可用 `--password-stdin`。本地 PG 可用 `--database-url postgres://localhost/moss`。
+脚本把 `\set` 变量从 stdin 交给 psql（不放进命令行，避免本地用户从 `/proc` 读到 verifier），替换 verifier 并吊销该用户的全部会话；不会打印密码或 verifier。自动化可用 `--password-stdin`。本地 PG 用环境变量传连接串，避免密码出现在 `ps aux`：
+
+```bash
+MOSS_DATABASE_URL=postgres://localhost/moss python3 scripts/reset_password.py --username BDD
+```
 
 ## 回滚到 SQLite（保留路径）
 
@@ -271,6 +277,6 @@ systemctl --user start moss-sync
 3. 反向代理限制请求体大小、开启访问日志。
 4. 不要在公网直接裸跑 HTTP：token 会明文经过网络。
 5. CORS 目前允许任意来源（客户端可能来自静态托管或 `file://`）。上线后改成白名单。
-6. 还没有内置限流；公开前在反代或应用层加 IP/用户维度限流。
+6. 应用内有基础限流：注册默认 30/小时、100/天（`MOSS_REGISTER_PER_HOUR` / `MOSS_REGISTER_PER_DAY` 可调），登录 120/分钟且单用户名 20/10 分钟，好友码探测 20/10 分钟/账号，事件按账号每日配额。反向代理仍应再加一层 IP 维度限流；`serve.py` 后所有请求对应用都表现为回环地址。
 
 示例 unit 见 [`systemd/moss-sync.service`](systemd/moss-sync.service)。

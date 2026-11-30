@@ -35,12 +35,12 @@
             @click="handlers.onBuyNode(node.id)"
           >
             <span class="node-dot" aria-hidden="true"></span>
-            <span class="node-copy"><b>{{ node.name }}</b><small>{{ node.desc }}</small></span>
+            <span class="node-copy"><b>{{ node.name }}<template v-if="node.repeatable && node.level"> ×{{ node.level }}</template></b><small>{{ node.desc }}</small></span>
             <span class="node-cost">{{ node.reason }}</span>
           </button>
         </div>
       </div>
-      <p class="tree-note">点亮顺序：每条分支从上往下。节点效果会立刻生效。</p>
+      <p class="tree-note">点亮顺序：每条分支从上往下。节点效果会立刻生效；「续灯的油」可以反复点亮，给溢出的邮戳一个去处。</p>
     </section>
 
     <section class="contract-box">

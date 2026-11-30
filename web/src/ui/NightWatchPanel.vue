@@ -67,6 +67,12 @@
     </div>
 
     <p class="nw-next">{{ snapshot.nextText }}</p>
+    <button
+      v-if="snapshot.best >= 1"
+      class="link-btn nw-replay"
+      type="button"
+      @click="handlers.onReplay(snapshot.best)"
+    >重守第 {{ snapshot.best }} 夜 · 再拿 1 点天赋</button>
     <p v-if="snapshot.blockedCount" class="nw-next nw-fog-note">
       本夜有 {{ snapshot.blockedCount }} 格雾障，开局前就能在棋盘上看见；铲子可以半价收回植物。
     </p>
