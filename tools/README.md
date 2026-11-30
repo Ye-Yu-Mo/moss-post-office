@@ -67,3 +67,4 @@ python3 tools/sprite_sheet.py \
 - `web/public/assets/medal-*.webp`：4 枚明信片套徽章 + 6 枚守夜纪念戳；`moon-tree.webp`：月光树横幅。
 - `web/public/assets/crop-sprout-*.webp`：9 种作物的幼苗阶段图，菜地未成熟时显示。
 - `web/public/assets/card-*.webp`：20 张远行邮差牌卡面。
+- `web/public/assets/scene-{sunny,windy,rainy}.webp`：天气场景；薄雾用 scene-rabbit，黄昏用 scene-dusk。

@@ -429,6 +429,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       label: "晴天 · 盖戳 +80%",
       notice: "晴天把蜡封晒得暖暖的，盖戳产出 +80%。",
       icon: "sun",
+      scene: "/assets/scene-sunny.webp",
       clickMultiplier: 1.8,
       globalRate: 1,
       genBonus: {}
@@ -439,6 +440,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       label: "顺风 · 纸飞机与云朵 ×1.6",
       notice: "风从山那边吹来，纸飞机和云朵分拣站的产出 ×1.6。",
       icon: "wind",
+      scene: "/assets/scene-windy.webp",
       clickMultiplier: 1,
       globalRate: 1,
       genBonus: { plane: 1.6, cloud: 1.6 }
@@ -449,6 +451,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       label: "小雨 · 蜗牛与蘑菇 ×1.6",
       notice: "小雨落在苔藓上，小蜗牛和蘑菇邮筒的产出 ×1.6。",
       icon: "rain",
+      scene: "/assets/scene-rainy.webp",
       clickMultiplier: 1,
       globalRate: 1,
       genBonus: { snail: 1.6, mushroom: 1.6 }
@@ -459,8 +462,20 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       label: "薄雾 · 自动送信 +20%",
       notice: "薄雾把整座镇子裹得软软的，所有自动送信 +20%。",
       icon: "mist",
+      scene: "/assets/scene-rabbit.webp",
       clickMultiplier: 1,
       globalRate: 1.2,
+      genBonus: {}
+    },
+    {
+      id: "dusk",
+      name: "黄昏",
+      label: "黄昏 · 盖戳 +35%",
+      notice: "黄昏把蜡封烤得软软的：盖戳 +35%，所有自动送信 +5%。",
+      icon: "star",
+      scene: "/assets/scene-dusk.webp",
+      clickMultiplier: 1.35,
+      globalRate: 1.05,
       genBonus: {}
     }
   ];
@@ -6607,13 +6622,19 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
   function applyWeatherUi() {
     const weather = currentWeather();
     els.scene.dataset.weather = weather.id;
-    const sceneSrc =
-      weather.id === "misty" ? "/assets/scene-rabbit.webp" : "/assets/scene-dusk.webp";
+    const sceneSrc = weather.scene || "/assets/scene-dusk.webp";
     if (els.sceneBg && els.sceneBg.getAttribute("src") !== sceneSrc) {
-      els.sceneBg.classList.add("is-swapping");
-      window.setTimeout(() => {
-        els.sceneBg.src = sceneSrc;
-      }, 140);
+      const swap = () => {
+        els.sceneBg.classList.add("is-swapping");
+        window.setTimeout(() => {
+          els.sceneBg.src = sceneSrc;
+        }, 140);
+      };
+      // Load the next painting before fading so the hall never flashes blank.
+      const preload = new Image();
+      preload.onload = swap;
+      preload.onerror = swap;
+      preload.src = sceneSrc;
     }
     els.weatherIcon.innerHTML = ICONS[weather.icon] || "";
     setText(els.weatherLabel, weather.label);
@@ -9108,6 +9129,14 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     lastSaveAt = lastFrame;
     sceneEffects.init();
     sceneEffects.setWeather(state.weatherId);
+    // Boot can run before the weather UI paints; make sure the first scene
+    // matches the saved weather instead of always starting on dusk.
+    if (els.sceneBg) {
+      const bootScene = currentWeather().scene || "/assets/scene-dusk.webp";
+      if (els.sceneBg.getAttribute("src") !== bootScene) {
+        els.sceneBg.src = bootScene;
+      }
+    }
     scheduleGolden(48, 95);
     const qaHost = window.location.hostname;
     const qaLocal =
