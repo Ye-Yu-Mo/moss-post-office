@@ -11,7 +11,8 @@
       class="garden-quest"
       :class="{ 'is-ready': questReady, 'is-claimed': quest.claimed }"
     >
-      <span class="garden-icon" aria-hidden="true" v-html="icon(quest.crop)"></span>
+      <img v-if="cropImage(quest.crop)" class="garden-icon garden-crop-art" :src="cropImage(quest.crop)" alt="">
+      <span v-else class="garden-icon" aria-hidden="true" v-html="icon(quest.crop)"></span>
       <div class="garden-copy">
         <b>今日柜台：收 1 份{{ quest.name }}</b>
         <small>{{ quest.progress }} / {{ quest.amount }} · 奖励 {{ questReward }}</small>
@@ -36,7 +37,8 @@
         class="garden-plot"
         :class="{ 'is-ripe': plot.ripe, 'is-empty': plot.empty }"
       >
-        <span class="garden-icon" aria-hidden="true" v-html="icon(plot.crop)"></span>
+        <img v-if="cropImage(plot.crop)" class="garden-icon garden-crop-art" :src="cropImage(plot.crop)" alt="">
+        <span v-else class="garden-icon" aria-hidden="true" v-html="icon(plot.crop)"></span>
         <template v-if="plot.empty">
           <div class="garden-copy"><b>空地</b><small>种点什么？</small></div>
           <button class="garden-seed-open" type="button" :data-open-seeds="plot.plot" @click.stop="$emit('open-seeds', plot.plot)">选种</button>
@@ -70,7 +72,8 @@
       <div class="tree-head"><span>作物图鉴</span><span>收成 / 被偷</span></div>
       <div class="crop-stat-grid">
         <div v-for="stat in garden.crop_stats || []" :key="stat.crop" class="crop-stat">
-          <span class="crop-stat-icon" aria-hidden="true" v-html="icon(stat.crop)"></span>
+          <img v-if="cropImage(stat.crop)" class="crop-stat-icon crop-stat-art" :src="cropImage(stat.crop)" alt="">
+          <span v-else class="crop-stat-icon" aria-hidden="true" v-html="icon(stat.crop)"></span>
           <b>{{ stat.name }}</b>
           <small>收 {{ fmt(stat.harvests) }} · 被偷 {{ fmt(stat.stolen) }}</small>
         </div>
@@ -98,7 +101,8 @@ const props = defineProps({
   icons: { type: Object, default: () => ({}) },
   formatNumber: { type: Function, default: (value) => String(value) },
   timeText: { type: Function, default: () => "" },
-  avatarFor: { type: Function, default: () => "" }
+  avatarFor: { type: Function, default: () => "" },
+  cropArt: { type: Function, default: () => "" }
 });
 defineEmits(["harvest", "water", "open-seeds", "claim-quest"]);
 
@@ -134,6 +138,10 @@ function fmt(value) {
 
 function icon(crop) {
   return props.icons[crop] || props.icons.letter || "";
+}
+
+function cropImage(crop) {
+  return props.cropArt(crop) || "";
 }
 
 function plotPercent(plot) {

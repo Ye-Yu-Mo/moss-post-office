@@ -12,7 +12,8 @@
         :data-crop="card.id"
         @click.stop="$emit('pick', card.id)"
       >
-        <span class="seed-icon" aria-hidden="true" v-html="card.icon"></span>
+        <img v-if="card.image" class="seed-icon seed-art" :src="card.image" alt="">
+        <span v-else class="seed-icon" aria-hidden="true" v-html="card.icon"></span>
         <b>{{ card.name }}</b>
         <small>{{ card.minutes }} 分钟 · {{ card.reward }}</small>
         <span class="seed-lock">{{ card.unlocked ? "可以种" : `收 ${card.unlockAt} 次解锁` }}</span>

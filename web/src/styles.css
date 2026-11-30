@@ -601,7 +601,7 @@ h3 {
   background-repeat: no-repeat;
   background-size: 400% 100%;
   background-position: 0% 50%;
-  animation: mascot-walk 1.6s steps(4) infinite;
+  animation: mascot-walk 1.6s steps(4, jump-none) infinite;
   filter: drop-shadow(0 8px 12px rgba(23, 35, 24, 0.30));
   pointer-events: none;
 }
@@ -5355,6 +5355,24 @@ h3 {
   background: var(--paper-2);
 }
 
+.garden-icon.garden-crop-art {
+  padding: 2px;
+  object-fit: contain;
+  background: transparent;
+}
+
+.crop-stat-art {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+
+.seed-art {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
 .garden-icon .s-icon {
   width: 32px;
   height: 32px;
@@ -6243,7 +6261,7 @@ h3 {
   background-repeat: no-repeat;
   background-size: 400% 100%;
   background-position: 0% 50%;
-  animation: nw-unit-sway 2.4s steps(4) infinite;
+  animation: nw-unit-sway 2.4s steps(4, jump-none) infinite;
   filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
 }
 
@@ -6273,7 +6291,7 @@ h3 {
   background-repeat: no-repeat;
   background-size: 400% 100%;
   background-position: 0% 50%;
-  animation: nw-enemy-step 1.5s steps(4) infinite;
+  animation: nw-enemy-step 1.5s steps(4, jump-none) infinite;
 }
 
 @keyframes nw-enemy-step {

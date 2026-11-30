@@ -362,6 +362,15 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     rainbowvine: 80,
     mooncap: 120
   };
+  const GARDEN_CROP_ART = Object.fromEntries(
+    ["dewgrass", "buttoncap", "starmoss", "letter", "stamp", "inkberry", "starchild", "rainbowvine", "mooncap"]
+      .map((id) => [id, `/assets/crop-${id}.webp`])
+  );
+
+  function cropArtFor(crop) {
+    return GARDEN_CROP_ART[crop] || "";
+  }
+
   const GARDEN_CROP_YIELD = {
     dewgrass: 2,
     buttoncap: 3,
@@ -7855,7 +7864,8 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
           reward: gardenCropRewardText(crop, GARDEN_CROP_YIELD[crop]),
           unlocked: unlockAt <= harvests,
           unlockAt,
-          icon: ICONS[GARDEN_ICONS[crop] || "letter"]
+          icon: ICONS[GARDEN_ICONS[crop] || "letter"],
+          image: GARDEN_CROP_ART[crop] || ""
         };
       })
     };
@@ -8051,7 +8061,8 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
         timeText: townTime,
         avatarFor: townAvatar,
         botAvatarFor,
-        postcardArtFor
+        postcardArtFor,
+        cropArtFor
       },
       onRefresh: loadTown,
       onCopyCode: copyFriendCode,

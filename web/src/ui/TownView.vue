@@ -59,6 +59,7 @@
       :format-number="helpers.formatNumber"
       :time-text="helpers.timeText"
       :avatar-for="helpers.avatarFor"
+      :crop-art="helpers.cropArtFor"
       @harvest="onHarvest"
       @water="onWater"
       @open-seeds="onOpenSeeds"
