@@ -114,6 +114,8 @@
       <p class="nw-rules">{{ snapshot.talentSummary }}。每守住一夜得 1 点，尾数是 5 的夜（夜班车）再额外 1 点；天赋是永久成长，转生不会清空。</p>
     </div>
 
+    <details class="nw-codex">
+      <summary>图鉴 · 植物 / 影子 / 融合（{{ snapshot.towerCount + snapshot.enemies.length + snapshot.recipeCount }} 条）</summary>
     <div class="nw-section">
       <div class="tree-head"><span>守夜植物</span><span>{{ snapshot.towerCount }} 种</span></div>
       <div class="nw-tower-grid">
@@ -167,6 +169,7 @@
         </article>
       </div>
     </div>
+    </details>
 
     <p class="nw-rules">
       灯油自己会慢慢攒，邮票花每 6.5 秒结一滴。门板 100 点，影子摸到就扣；守住全部波次才算天亮。

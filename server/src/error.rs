@@ -23,7 +23,7 @@ pub enum ApiError {
     #[error("payload too large")]
     TooLarge,
     #[error("too many requests")]
-    RateLimited,
+    RateLimited(u64),
     #[error("internal error: {0}")]
     Internal(String),
 }
@@ -42,6 +42,10 @@ impl From<sqlx::Error> for ApiError {
 
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
+        let retry_after = match &self {
+            ApiError::RateLimited(seconds) => Some(*seconds),
+            _ => None,
+        };
         let (status, code, message, revision) = match self {
             ApiError::Unauthorized => (
                 StatusCode::UNAUTHORIZED,
@@ -77,7 +81,7 @@ impl IntoResponse for ApiError {
                 "payload is larger than the limit",
                 None,
             ),
-            ApiError::RateLimited => (
+            ApiError::RateLimited(_) => (
                 StatusCode::TOO_MANY_REQUESTS,
                 "rate_limited",
                 "too many requests; try again later",
@@ -99,10 +103,10 @@ impl IntoResponse for ApiError {
             body["revision"] = json!(revision);
         }
         let mut response = (status, Json(body)).into_response();
-        if status == StatusCode::TOO_MANY_REQUESTS {
-            response
-                .headers_mut()
-                .insert(header::RETRY_AFTER, HeaderValue::from_static("60"));
+        if let Some(seconds) = retry_after {
+            if let Ok(value) = HeaderValue::from_str(&seconds.to_string()) {
+                response.headers_mut().insert(header::RETRY_AFTER, value);
+            }
         }
         response
     }

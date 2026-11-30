@@ -119,7 +119,11 @@ async function main() {
   await page.waitForTimeout(400);
   check("town room opens", await room("town").isVisible());
   check("hash follows room", (await page.evaluate(() => location.hash)) === "#/town");
-  check("town logged-out copy", (await room("town").innerText()).includes("还没有登录"));
+  check(
+    "town logged-out copy",
+    (await room("town").innerText()).includes("登录后就能寄出第一张明信片") &&
+      (await room("town").locator(".town-bot-card").count()) === 8
+  );
 
   const transition = await page.evaluate(() => {
     const visible = document.querySelector("section.room:not([hidden])");

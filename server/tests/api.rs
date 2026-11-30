@@ -250,7 +250,7 @@ async fn registration_is_rate_limited() {
         .await
         .unwrap();
     assert_eq!(response.status(), StatusCode::TOO_MANY_REQUESTS);
-    assert_eq!(response.headers().get(header::RETRY_AFTER).unwrap(), "60");
+    assert_eq!(response.headers().get(header::RETRY_AFTER).unwrap(), "3600");
 }
 
 #[tokio::test]
@@ -258,6 +258,19 @@ async fn event_batches_are_quota_limited() {
     let app = test_app().await;
     let registered = register_ok(&app, "telemetry", None).await;
     let token = registered["token"].as_str().unwrap().to_string();
+
+    // The very first batch must also respect the daily cap.
+    let first = register_ok(&app, "telemetry_first", None).await;
+    let first_token = first["token"].as_str().unwrap().to_string();
+    let oversized = (0..50)
+        .map(|_| json!({ "name": "probe", "ts": 1, "data": { "blob": "x".repeat(7000) } }))
+        .collect();
+    let response = app
+        .clone()
+        .oneshot(events_request(&first_token, oversized))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::TOO_MANY_REQUESTS);
 
     let small = vec![json!({ "name": "boot", "ts": 1, "data": { "v": 1 } })];
     let response = app

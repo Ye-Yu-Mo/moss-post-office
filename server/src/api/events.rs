@@ -77,7 +77,7 @@ pub async fn post_events(
         )
         .await?;
     if !stored {
-        return Err(ApiError::RateLimited);
+        return Err(ApiError::RateLimited(3600));
     }
 
     Ok(Json(json!({ "accepted": accepted })))

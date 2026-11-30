@@ -924,7 +924,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     { id: "pack1", branch: "pack", name: "远行背囊", desc: "远行开局干粮 +1", cost: 1 },
     { id: "pack2", branch: "pack", name: "备用信封", desc: "信件上限 +1，开局带 4 封", cost: 2, requires: "pack1" },
     { id: "pack3", branch: "pack", name: "路口的地图", desc: "远行开局多 1 张随机牌", cost: 3, requires: "pack2" },
-    { id: "moonwell", branch: "pack", name: "续灯的油", desc: "全邮局 +10%（可反复点亮）", cost: 4, repeatable: true }
+    { id: "moonwell", branch: "pack", name: "续灯的油", desc: "全邮局 +40%（消耗 4 枚邮戳，可反复点亮）", cost: 4, repeatable: true }
   ];
 
   const CONTRACTS = [
@@ -1506,6 +1506,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
   let lastAutoStampAt = 0;
   let lastOrderAt = 0;
   let lastOrderRepriceAt = 0;
+  let currentGoalId = "";
   let lastEventCheckAt = 0;
   let nextEventAt = 0;
   let eventOpen = false;
@@ -1586,6 +1587,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       accepted: [],
       expedition: null,
       expeditionWins: 0,
+      expeditionAnnounced: false,
       expeditionDeck: [...EXP_STARTER],
       expeditionRelics: [],
       materials: { paper: 0, wax: 0, cloth: 0 },
@@ -1677,6 +1679,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       .reduce((max, order) => Math.max(max, order.id), 0);
     clean.nextOrderId = Math.max(Math.floor(numberOr(raw.nextOrderId, maxOrderId + 1)), maxOrderId + 1);
     clean.expeditionWins = Math.floor(numberOr(raw.expeditionWins));
+    clean.expeditionAnnounced = Boolean(raw.expeditionAnnounced);
     const deck = Array.isArray(raw.expeditionDeck) ? raw.expeditionDeck : EXP_STARTER;
     clean.expeditionDeck = deck
       .filter((id) => EXP_CARDS[id] && expeditionCardUnlocked(id, clean.expeditionWins))
@@ -2232,6 +2235,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       ink: Math.max(1, Math.floor(numberOr(raw.ink, template.ink[0]))),
       stamps: Math.max(1, Math.floor(numberOr(raw.stamps, 150))),
       rewardScale: Math.max(0.5, numberOr(raw.rewardScale, 1)),
+      inkScale: Math.max(0.5, numberOr(raw.inkScale, 1)),
       acceptedAt: numberOr(raw.acceptedAt),
       expiresAt: numberOr(raw.expiresAt),
       progress,
@@ -2314,7 +2318,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
   }
 
   function orderRewardInk(order) {
-    return Math.max(1, Math.round(order.ink * inkMultiplier()));
+    return Math.max(1, Math.round(order.ink * (order.inkScale || 1)));
   }
 
   function orderRewardStamps(order) {
@@ -3686,6 +3690,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       ink: offer.ink,
       stamps: offer.stamps,
       rewardScale: orderRewardScale(),
+      inkScale: contractMods().ink || 1,
       acceptedAt: now,
       expiresAt: now + offer.minutes * 60 * 1000 * orderDeadlineScale(),
       progress: {},
@@ -3963,6 +3968,11 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     if (moonPoints() < node.cost) {
       playDenySound();
       showToast("月光邮戳还不够，再送几封信或发一班夜车吧。", 3200);
+      return;
+    }
+    if (node.repeatable && nodeCount(node) >= 200) {
+      playDenySound();
+      showToast("这盏灯已经够亮了，先留着月光邮戳吧。", 3000);
       return;
     }
     state.moonTree.push(node.id);
@@ -5668,11 +5678,12 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     if (rewards.wax) {
       state.materials.wax = Math.min(99, (state.materials.wax || 0) + rewards.wax);
     }
+    const replay = result.level < Math.max(1, progress.night || 1);
     progress.night = Math.max(progress.night, result.level + 1);
     progress.best = Math.max(progress.best, result.level);
     progress.wins += 1;
     progress.kills += result.kills;
-    const talentPoints = 1 + (result.level % 5 === 0 ? 1 : 0);
+    const talentPoints = replay ? 1 : 1 + (result.level % 5 === 0 ? 1 : 0);
     progress.points += talentPoints;
     if (NIGHT_MEDALS.some((medal) => medal.level === result.level)) {
       if (!progress.pendingMedals.includes(result.level)) {
@@ -5817,9 +5828,15 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     setMoonSnapshot(next);
   }
 
+  function readyTripRewards() {
+    if (!state || !Array.isArray(state.readyTrips)) return 0;
+    return state.readyTrips.reduce((sum, trip) => sum + (Number(trip.reward) || 0), 0);
+  }
+
   function currentMoonGain() {
     if (!state) return 0;
-    return Math.floor(Math.sqrt(Math.max(0, state.runEarned) / PRESTIGE_BASE) + 1e-9);
+    const earned = Math.max(0, state.runEarned) + readyTripRewards();
+    return Math.floor(Math.sqrt(earned / PRESTIGE_BASE) + 1e-9);
   }
 
   function roomNavItems() {
@@ -5897,7 +5914,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     if (activeRoom === "routes" && next !== "routes") closeRoutesRoom();
     if (activeRoom === "night" && next !== "night") {
       if (!closeNightRoom()) {
-        if (!options.fromHash) writeRoomHash("night");
+        writeRoomHash("night", { replace: true });
         return;
       }
     }
@@ -6073,8 +6090,75 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     setText(els.collectionText, `邮戳收藏 ${ownedUpgradeSet.size} / ${UPGRADES.length}`);
   }
 
+  function nextAdventure() {
+    const night = state ? state.nightWatch || {} : {};
+    if ((night.best || 0) < 5) {
+      return {
+        id: "next:night",
+        title: "下一站：守夜防线，去守第一夜 · 点这里出发"
+      };
+    }
+    if (!state || state.expeditionWins < 1) {
+      return {
+        id: "next:expedition",
+        title: "下一站：雾湖远行，去走第一趟 · 点这里出发"
+      };
+    }
+    if (moonPoints() > 0) {
+      return {
+        id: "next:moon",
+        title: "下一站：月光树，点亮一盏灯 · 点这里出发"
+      };
+    }
+    return {
+      id: "next:routes",
+      title: "下一站：邮路柜台，收一趟回信 · 点这里出发"
+    };
+  }
+
+  function openGoalTarget(goalId) {
+    if (!goalId) return;
+    if (goalId === "night" || goalId === "next:night") {
+      navigateRoom("night");
+      return;
+    }
+    if (goalId === "dispatch" || goalId === "expedition" || goalId === "next:expedition") {
+      navigateRoom("routes");
+      window.setTimeout(() => {
+        roomEls.routesHost?.querySelector("[data-expedition-open]")?.focus({ preventScroll: true });
+      }, 120);
+      return;
+    }
+    if (goalId === "moon" || goalId === "seed" || goalId === "next:moon") {
+      navigateRoom("hall");
+      switchTab("moon");
+      return;
+    }
+    if (goalId === "album") {
+      navigateRoom("hall");
+      switchTab("album");
+      return;
+    }
+    if (goalId === "letter") {
+      navigateRoom("hall");
+      switchTab("orders");
+      return;
+    }
+    if (goalId === "next:routes") {
+      navigateRoom("routes");
+      return;
+    }
+    navigateRoom("hall");
+    window.setTimeout(() => els.stampBtn?.focus({ preventScroll: true }), 80);
+  }
+
   function updateGoals() {
     let changed = false;
+    if (!state.expeditionAnnounced && state.totalEarned >= 700) {
+      state.expeditionAnnounced = true;
+      showToast("邮路延伸到雾湖之外：去「邮路」看看，多了一趟远行。", 6200);
+      changed = true;
+    }
     GOALS.forEach((goal) => {
       if (!goalsDoneSet.has(goal.id) && goal.value() >= goal.target) {
         goalsDoneSet.add(goal.id);
@@ -6086,7 +6170,9 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     const nextGoal = GOALS.find((goal) => !goalsDoneSet.has(goal.id));
     setText(els.goalCount, `${goalsDoneSet.size} / ${GOALS.length}`);
     if (!nextGoal) {
-      setText(els.goalTitle, "今天的信都送完啦，去月亮那边看看。");
+      const next = nextAdventure();
+      currentGoalId = next.id;
+      setText(els.goalTitle, next.title);
       els.goalFill.style.width = "100%";
       els.goalStrip.classList.add("is-done");
       return changed;
@@ -6094,7 +6180,8 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
 
     const value = Math.max(0, Math.min(nextGoal.target, nextGoal.value()));
     const progress = completionPercent(value, nextGoal.target);
-    setText(els.goalTitle, nextGoal.title);
+    currentGoalId = nextGoal.id;
+    setText(els.goalTitle, `${nextGoal.title} · 点这里出发`);
     els.goalFill.style.width = `${Math.round(progress * 10) / 10}%`;
     els.goalStrip.classList.toggle("is-done", goalsDoneSet.size === GOALS.length);
     return changed;
@@ -7039,6 +7126,12 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
         {
           type: "p",
           runs: [
+            { t: `如果攒到 ${formatNumber(PRESTIGE_BASE * Math.pow(gain + 1, 2))} 张再发车，可以拿 ${gain + 1} 枚；每枚都会让全邮局再 +10%。` }
+          ]
+        },
+        {
+          type: "p",
+          runs: [
             { t: "你会留下 " },
             { t: `${gain} 枚月光邮戳`, strong: true },
             {
@@ -7053,14 +7146,11 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
 
   function performPrestige() {
     if (!state) return;
-    // Finished-but-uncollected bags belong to this run; settle them before
-    // resetting runEarned, otherwise they would count toward the next run.
-    if (state.readyTrips.length) {
-      state.runEarned += state.readyTrips.reduce((sum, trip) => sum + trip.reward, 0);
-      state.readyTrips = [];
-    }
+    // Finished-but-uncollected bags belong to this run: they are part of the
+    // previewed gain and are cleared with the run.
     const gained = currentMoonGain();
     if (gained < 1) return;
+    state.readyTrips = [];
 
     state.moonStamps += gained;
     state.stamps = 0;
@@ -7966,12 +8056,21 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
   }
 
   function townLoggedOutMarkup() {
+    const faces = TOWN_BOTS.map(
+      (bot) => `
+        <article class="town-bot-card">
+          <img src="${BOT_AVATARS[bot.id]}" alt="" loading="lazy" decoding="async">
+          <b>${escapeHtml(bot.name)}</b>
+          <small>${escapeHtml(bot.title)}</small>
+        </article>`
+    ).join("");
     return `
       <div class="town-box">
         <img class="room-strip" src="/assets/town-strip.webp" alt="" loading="lazy" decoding="async">
-        <p class="town-lead">镇口今天也有邮差路过。登录之后，可以看到镇上的邮差，也能互寄明信片。</p>
+        <p class="town-lead">镇口今天也有邮差路过。登录之后，可以和他们互寄明信片，每天还会收到一封 NPC 来信。</p>
+        <div class="town-bot-preview" aria-label="镇上的八位邮差">${faces}</div>
         <div class="town-empty">
-          <p>还没有登录。</p>
+          <p>登录后就能寄出第一张明信片。</p>
           <button class="primary-btn" type="button" data-town-login>去登录</button>
         </div>
       </div>`;
@@ -8657,6 +8756,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
         els.sceneBg.classList.remove("is-swapping");
       });
     }
+    els.goalTitle.addEventListener("click", () => openGoalTarget(currentGoalId));
     els.helpBtn.addEventListener("click", openHelpModal);
     els.resetBtn.addEventListener("click", openResetModal);
     if (els.accountBtn) els.accountBtn.addEventListener("click", openAccountModal);

@@ -21,7 +21,7 @@ impl Db {
         let day = created_at / 86_400;
         let charged = sqlx::query(
             "INSERT INTO event_usage (user_id, day, bytes)
-             VALUES ($1, $2, $3)
+             SELECT $1, $2, $3 WHERE $3 <= $4
              ON CONFLICT (user_id, day) DO UPDATE
              SET bytes = event_usage.bytes + EXCLUDED.bytes
              WHERE event_usage.bytes + EXCLUDED.bytes <= $4

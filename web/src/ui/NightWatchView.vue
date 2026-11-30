@@ -159,7 +159,6 @@
       class="nw-overlay nw-overlay-done"
       :class="snapshot.result.won ? 'is-win' : 'is-lose'"
       role="dialog"
-      aria-modal="true"
       aria-labelledby="nw-result-title"
       tabindex="-1"
       @keydown="onResultKeydown"

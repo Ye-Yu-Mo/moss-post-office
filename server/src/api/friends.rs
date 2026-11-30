@@ -61,7 +61,7 @@ pub async fn send_friend_request(
         20,
         Duration::from_secs(600),
     ) {
-        return Err(ApiError::RateLimited);
+        return Err(ApiError::RateLimited(600));
     }
     let code = request.code.trim().to_ascii_uppercase();
     if code.len() != 6 {

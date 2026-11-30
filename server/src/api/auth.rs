@@ -66,17 +66,6 @@ pub async fn register(
     State(state): State<Arc<AppState>>,
     Json(request): Json<RegisterRequest>,
 ) -> Result<Json<AuthResponse>, ApiError> {
-    // Every account can hold a save, so an unauthenticated flood of cheap
-    // registrations would otherwise fill disk. Bound account creation.
-    if !state
-        .limiter
-        .allow("auth:register:hour", state.register_per_hour, Duration::from_secs(3600))
-        || !state
-            .limiter
-            .allow("auth:register:day", state.register_per_day, Duration::from_secs(86_400))
-    {
-        return Err(ApiError::RateLimited);
-    }
     let (username, username_key) = validate_username(&request.username)?;
     if !auth::is_hex_64(&request.verifier) {
         return Err(ApiError::BadRequest("verifier must be 64 hex characters"));
@@ -94,6 +83,22 @@ pub async fn register(
         None => None,
     };
     let has_save = save_payload.is_some();
+
+    // Every account can hold a save, so a flood of valid registrations would
+    // otherwise fill disk. Invalid payloads return above without spending the
+    // hourly/daily budget.
+    if !state
+        .limiter
+        .allow("auth:register:hour", state.register_per_hour, Duration::from_secs(3600))
+    {
+        return Err(ApiError::RateLimited(3600));
+    }
+    if !state
+        .limiter
+        .allow("auth:register:day", state.register_per_day, Duration::from_secs(86_400))
+    {
+        return Err(ApiError::RateLimited(86_400));
+    }
 
     let user_id = auth::new_user_id();
     let token = auth::new_token();
@@ -139,7 +144,7 @@ pub async fn challenge(
         .limiter
         .allow("auth:challenge", 300, Duration::from_secs(60))
     {
-        return Err(ApiError::RateLimited);
+        return Err(ApiError::RateLimited(60));
     }
     if request.username.trim().chars().count() > 24 {
         return Err(ApiError::BadRequest("username is too long"));
@@ -168,7 +173,7 @@ pub async fn login(
         .limiter
         .allow("auth:login", 120, Duration::from_secs(60))
     {
-        return Err(ApiError::RateLimited);
+        return Err(ApiError::RateLimited(60));
     }
     let username_key = auth::normalize_username(&request.username);
     if !state.limiter.allow(
@@ -176,7 +181,7 @@ pub async fn login(
         20,
         Duration::from_secs(600),
     ) {
-        return Err(ApiError::RateLimited);
+        return Err(ApiError::RateLimited(600));
     }
     let nonce = request.nonce.trim();
     let proof = request.proof.trim();

@@ -4,7 +4,7 @@
 export const NW_LANES = 5;
 export const NW_COLS = 8;
 export const NW_BASE_HP = 100;
-export const NW_START_OIL = 60;
+export const NW_START_OIL = 80;
 
 const TOWERS = {
   letter: {
@@ -1104,8 +1104,9 @@ export function createNightWatch({
 
     const fallen = enemies.filter((enemy) => enemy.hp <= 0);
     for (const enemy of fallen) {
+      if (enemy.leaked) continue;
       kills += 1;
-      if (!enemy.leaked && enemy.type === "split") spawnBlob(enemy);
+      if (enemy.type === "split") spawnBlob(enemy);
     }
     enemies = enemies.filter((enemy) => enemy.hp > 0);
     towers = towers.filter((tower) => tower.hp > 0);
