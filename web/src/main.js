@@ -4352,42 +4352,31 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     };
   }
 
+  // Stages 3 and 5 are always fights, so a run cannot dodge every encounter.
+  // Fighting just before one opens an elite alternative; resting keeps it plain.
+  function expeditionStageKinds(stage, branch) {
+    if (stage >= 6) return ["boss"];
+    if (stage === 1) return ["hazard", "camp"];
+    if (stage === 2) return ["hazard", expeditionRandom() < 0.5 ? "trade" : "event"];
+    if (stage === 3 || stage === 5) {
+      return branch === "rough" ? ["elite", "hazard"] : ["hazard", "hazard"];
+    }
+    if (stage === 4) return ["hazard", "camp"];
+    return ["hazard", "camp"];
+  }
+
   function expeditionOptions(stage) {
-    if (stage >= 6) return [expeditionBossOption()];
-    const tables = {
-      1: ["hazard", "camp"],
-      2: ["hazard", "camp"],
-      3: ["event", "trade"],
-      4: ["hazard", "hazard"],
-      5: ["camp", "elite"]
-    };
     const usedHazards = new Set();
-    return (tables[stage] || ["hazard", "camp"]).map((kind) =>
+    return expeditionStageKinds(stage, "soft").map((kind) =>
       expeditionOptionOfKind(kind, stage, usedHazards)
     );
   }
 
-  // The road splits by intent: fighting your way through opens harsher stops,
-  // resting or trading opens supply stops. Both branches still end at the boss.
   function expeditionOptionsForBranch(stage, branch) {
-    if (stage >= 6) return [expeditionBossOption()];
-    const rough = {
-      1: ["hazard", "hazard"],
-      2: ["hazard", "hazard"],
-      3: ["elite", "hazard"],
-      4: ["hazard", "hazard"],
-      5: ["elite", "hazard"]
-    };
-    const soft = {
-      1: ["hazard", "camp"],
-      2: ["hazard", "camp"],
-      3: ["event", "trade"],
-      4: ["camp", "event"],
-      5: ["camp", "trade"]
-    };
-    const table = (branch === "rough" ? rough : soft)[stage] || ["hazard", "camp"];
     const usedHazards = new Set();
-    return table.map((kind) => expeditionOptionOfKind(kind, stage, usedHazards));
+    return expeditionStageKinds(stage, branch).map((kind) =>
+      expeditionOptionOfKind(kind, stage, usedHazards)
+    );
   }
 
   function expeditionOptionBranch(option) {
@@ -4977,15 +4966,11 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       } else {
         note = `做一次选择 · ${travel}`;
       }
-      const branch = expeditionOptionBranch(option);
       return {
         tag: expeditionOptionTag(option),
         title: option.title,
         desc: option.desc,
-        note,
-        branchHint:
-          branch === "rough" ? "下一步：更险" : branch === "soft" ? "下一步：有补给" : "",
-        branchClass: branch === "rough" ? "is-rough" : "is-soft"
+        note
       };
     });
 
@@ -5488,7 +5473,10 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     const ratio = success ? 1 : 0.3;
     // Active expeditions pay a production stipend so late-game runs stay worth
     // the minutes they take; failure still salvages 30% of the total.
-    const stipend = success ? Math.round(baseRate() * (60 + (exp.stage || 1) * 8)) : 0;
+    const delivered = Math.max(0, Math.min(6, exp.delivered || 0));
+    const stipend = success
+      ? Math.round(baseRate() * (20 + delivered * 12 + (exp.stage || 1) * 4))
+      : 0;
     const stamps = Math.floor((exp.loot.stamps + stipend) * ratio);
     const ink = Math.floor(exp.loot.ink * ratio);
     if (stipend) expeditionLog(`把这一趟的邮袋换成 ${formatNumber(stipend)} 张邮票的补贴。`);

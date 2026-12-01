@@ -108,7 +108,6 @@
             <b>{{ option.title }}</b>
             <p>{{ option.desc }}</p>
             <small>{{ option.note }}</small>
-            <small v-if="option.branchHint" class="exp-branch" :class="option.branchClass">{{ option.branchHint }}</small>
           </button>
         </div>
       </template>

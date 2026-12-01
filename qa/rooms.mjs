@@ -277,19 +277,18 @@ async function main() {
   check("expedition map shows six stages", (await page.locator(".exp-map-stage").count()) === 6);
   check("expedition map marks the current stage", (await page.locator(".exp-map-stage.is-active").count()) === 1);
   check("expedition offers a two-way fork", (await page.locator(".exp-option").count()) === 2);
-  check("route options preview the next fork", (await page.locator(".exp-branch").count()) === 2);
   await page.locator(".exp-option").first().click();
   await page.waitForTimeout(450);
   const projected = await page.evaluate(() => {
     const exp = window.__moss.state().expedition;
     return {
       branch: exp.branch,
-      next: (exp.route[1]?.options || []).map((option) => option.kind)
+      combatStop: (exp.route[2]?.options || []).map((option) => option.kind)
     };
   });
   check(
-    "choosing a hazard makes the next fork harsher",
-    projected.branch === "rough" && projected.next.length === 2 && projected.next.every((kind) => kind === "hazard"),
+    "fighting projects an elite at the next combat stop",
+    projected.branch === "rough" && projected.combatStop.includes("elite"),
     JSON.stringify(projected)
   );
   check("expedition battle opens", (await page.locator(".exp-battle").count()) === 1);

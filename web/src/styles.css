@@ -4840,20 +4840,6 @@ h3 {
   line-height: 1.45;
 }
 
-.exp-option .exp-branch {
-  margin-top: 2px;
-  font-family: var(--font-data);
-  font-size: 8px;
-}
-
-.exp-branch.is-rough {
-  color: var(--berry-deep);
-}
-
-.exp-branch.is-soft {
-  color: var(--moss-deep);
-}
-
 .exp-tag {
   align-self: flex-start;
   padding: 1px 7px;
