@@ -4248,6 +4248,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
               .map(([id]) => [id, true])
           )
         : {},
+      branch: raw.branch === "rough" ? "rough" : "soft",
       current: raw.current && typeof raw.current === "object" ? raw.current : null,
       battle: raw.battle && typeof raw.battle === "object"
         ? {
@@ -4286,78 +4287,125 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       const routeStage = exp.route[exp.stage - 1];
       exp.options = routeStage && routeStage.options.length
         ? routeStage.options
-        : expeditionOptions(exp.stage);
+        : expeditionOptionsForBranch(exp.stage, exp.branch);
     }
     return exp;
   }
 
-  function expeditionOptions(stage) {
-    if (stage >= 6) {
+  function expeditionBossOption() {
+    const rate = state.expedition ? state.expedition.rate : 1;
+    const boss = EXP_BOSSES[Math.floor(expeditionRandom() * EXP_BOSSES.length)];
+    return {
+      kind: "boss",
+      bossId: boss.id,
+      tag: boss.tag,
+      title: boss.title,
+      desc: boss.desc,
+      need: boss.need,
+      stamps: Math.round(rate * 90 + 1500),
+      ink: 10
+    };
+  }
+
+  function expeditionOptionOfKind(kind, stage, usedHazards) {
+    if (kind === "elite") {
+      const elite = EXP_ELITES[Math.floor(expeditionRandom() * EXP_ELITES.length)];
       const rate = state.expedition ? state.expedition.rate : 1;
-      const boss = EXP_BOSSES[Math.floor(expeditionRandom() * EXP_BOSSES.length)];
-      return [{
-        kind: "boss",
-        bossId: boss.id,
-        tag: boss.tag,
-        title: boss.title,
-        desc: boss.desc,
-        need: boss.need,
-        stamps: Math.round(rate * 90 + 1500),
-        ink: 10
-      }];
+      return {
+        kind: "elite",
+        eliteId: elite.id,
+        tag: elite.tag,
+        title: elite.title,
+        desc: elite.desc,
+        need: elite.need,
+        stamps: Math.round(rate * 60 + 500),
+        ink: 5,
+        material: elite.material,
+        materialQty: 2
+      };
     }
+    if (kind === "camp") {
+      return { kind: "camp", tag: "camp", title: "路边营地", desc: "一盏灯，一壶热水。可以歇一脚。" };
+    }
+    if (kind === "trade") {
+      return { kind: "trade", tag: "trade", title: "湖边集市", desc: "货郎铺开一块布，愿意用邮票和墨点换东西。" };
+    }
+    if (kind === "event") {
+      const event = EXP_EVENTS[Math.floor(expeditionRandom() * EXP_EVENTS.length)];
+      return { kind: "event", tag: "event", eventId: event.id, title: event.title, desc: event.text };
+    }
+    let pool = EXP_HAZARDS.filter((hazard) => !usedHazards.has(hazard.tag));
+    if (!pool.length) pool = EXP_HAZARDS;
+    const hazard = pool[Math.floor(expeditionRandom() * pool.length)];
+    usedHazards.add(hazard.tag);
+    const rate = state.expedition ? state.expedition.rate : 1;
+    return {
+      kind: "hazard",
+      tag: hazard.tag,
+      title: hazard.title,
+      desc: hazard.desc,
+      need: hazard.need + (stage >= 4 ? 1 : 0),
+      stamps: Math.round(rate * (12 + stage * 4) + 40 * stage),
+      ink: 1 + Math.floor(stage / 2),
+      material: EXP_MATERIAL_BY_TAG[hazard.tag] || "paper",
+      materialQty: 1 + (stage >= 4 ? 1 : 0)
+    };
+  }
+
+  function expeditionOptions(stage) {
+    if (stage >= 6) return [expeditionBossOption()];
     const tables = {
-      1: ["hazard", "hazard"],
+      1: ["hazard", "camp"],
       2: ["hazard", "camp"],
       3: ["event", "trade"],
       4: ["hazard", "hazard"],
       5: ["camp", "elite"]
     };
     const usedHazards = new Set();
-    return (tables[stage] || ["hazard", "hazard"]).map((kind) => {
-      if (kind === "elite") {
-        const elite = EXP_ELITES[Math.floor(expeditionRandom() * EXP_ELITES.length)];
-        const rate = state.expedition ? state.expedition.rate : 1;
-        return {
-          kind: "elite",
-          eliteId: elite.id,
-          tag: elite.tag,
-          title: elite.title,
-          desc: elite.desc,
-          need: elite.need,
-          stamps: Math.round(rate * 60 + 500),
-          ink: 5,
-          material: elite.material,
-          materialQty: 2
-        };
+    return (tables[stage] || ["hazard", "camp"]).map((kind) =>
+      expeditionOptionOfKind(kind, stage, usedHazards)
+    );
+  }
+
+  // The road splits by intent: fighting your way through opens harsher stops,
+  // resting or trading opens supply stops. Both branches still end at the boss.
+  function expeditionOptionsForBranch(stage, branch) {
+    if (stage >= 6) return [expeditionBossOption()];
+    const rough = {
+      1: ["hazard", "hazard"],
+      2: ["hazard", "hazard"],
+      3: ["elite", "hazard"],
+      4: ["hazard", "hazard"],
+      5: ["elite", "hazard"]
+    };
+    const soft = {
+      1: ["hazard", "camp"],
+      2: ["hazard", "camp"],
+      3: ["event", "trade"],
+      4: ["camp", "event"],
+      5: ["camp", "trade"]
+    };
+    const table = (branch === "rough" ? rough : soft)[stage] || ["hazard", "camp"];
+    const usedHazards = new Set();
+    return table.map((kind) => expeditionOptionOfKind(kind, stage, usedHazards));
+  }
+
+  function expeditionOptionBranch(option) {
+    if (option.kind === "boss") return "final";
+    if (option.kind === "hazard" || option.kind === "elite") return "rough";
+    return "soft";
+  }
+
+  // Re-project the rest of the map from the current branch so the preview
+  // stays honest while the player is still inside an encounter.
+  function expeditionProjectRoute(branch) {
+    const exp = state.expedition;
+    if (!exp) return;
+    for (let stage = exp.stage + 1; stage <= 5; stage += 1) {
+      if (exp.route[stage - 1]) {
+        exp.route[stage - 1].options = expeditionOptionsForBranch(stage, branch);
       }
-      if (kind === "camp") {
-        return { kind: "camp", tag: "camp", title: "路边营地", desc: "一盏灯，一壶热水。可以歇一脚。" };
-      }
-      if (kind === "trade") {
-        return { kind: "trade", tag: "trade", title: "湖边集市", desc: "货郎铺开一块布，愿意用邮票和墨点换东西。" };
-      }
-      if (kind === "event") {
-        const event = EXP_EVENTS[Math.floor(expeditionRandom() * EXP_EVENTS.length)];
-        return { kind: "event", tag: "event", eventId: event.id, title: event.title, desc: event.text };
-      }
-      let pool = EXP_HAZARDS.filter((hazard) => !usedHazards.has(hazard.tag));
-      if (!pool.length) pool = EXP_HAZARDS;
-      const hazard = pool[Math.floor(expeditionRandom() * pool.length)];
-      usedHazards.add(hazard.tag);
-      const rate = state.expedition ? state.expedition.rate : 1;
-      return {
-        kind: "hazard",
-        tag: hazard.tag,
-        title: hazard.title,
-        desc: hazard.desc,
-        need: hazard.need + (stage >= 4 ? 1 : 0),
-        stamps: Math.round(rate * (12 + stage * 4) + 40 * stage),
-        ink: 1 + Math.floor(stage / 2),
-        material: EXP_MATERIAL_BY_TAG[hazard.tag] || "paper",
-        materialQty: 1 + (stage >= 4 ? 1 : 0)
-      };
-    });
+    }
   }
 
   function startExpedition(prep = []) {
@@ -4402,6 +4450,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       route: [],
       path: [],
       upgrades: {},
+      branch: "soft",
       current: null,
       battle: null,
       result: null,
@@ -4431,7 +4480,12 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     // dumping any extra text on the player.
     exp.route = [1, 2, 3, 4, 5, 6].map((stage) => ({
       stage,
-      options: expeditionOptions(stage)
+      options:
+        stage === 1
+          ? expeditionOptions(1)
+          : stage >= 6
+            ? [expeditionBossOption()]
+            : expeditionOptionsForBranch(stage, "soft")
     }));
     exp.path = [];
     exp.options = exp.route[0].options;
@@ -4923,11 +4977,15 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       } else {
         note = `做一次选择 · ${travel}`;
       }
+      const branch = expeditionOptionBranch(option);
       return {
         tag: expeditionOptionTag(option),
         title: option.title,
         desc: option.desc,
-        note
+        note,
+        branchHint:
+          branch === "rough" ? "下一步：更险" : branch === "soft" ? "下一步：有补给" : "",
+        branchClass: branch === "rough" ? "is-rough" : "is-soft"
       };
     });
 
@@ -5267,10 +5325,12 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       return;
     }
     exp.stage += 1;
-    const nextStage = exp.route[exp.stage - 1];
-    exp.options = nextStage && nextStage.options.length
-      ? nextStage.options
-      : expeditionOptions(exp.stage);
+    const planned = exp.route[exp.stage - 1];
+    exp.options = planned && planned.options.length
+      ? planned.options
+      : (exp.stage >= 6
+          ? [expeditionBossOption()]
+          : expeditionOptionsForBranch(exp.stage, exp.branch || "soft"));
     saveGame();
     renderExpedition();
   }
@@ -5304,6 +5364,8 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       tag: option.tag || "",
       title: option.title
     });
+    exp.branch = expeditionOptionBranch(option);
+    expeditionProjectRoute(exp.branch);
     if (option.kind === "hazard" || option.kind === "boss" || option.kind === "elite") {
       expeditionBattleStart(option);
     }

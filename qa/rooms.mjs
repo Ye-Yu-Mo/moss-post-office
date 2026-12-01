@@ -228,6 +228,9 @@ async function main() {
     state.totalEarned = 9000;
     state.stamps = 9000;
     state.ink = 60;
+    // Keep the test battle above the four-point tutorial so one card cannot
+    // clear the stop and remove the turn counter.
+    state.expeditionWins = 1;
   });
   await page.locator(".room-btn", { hasText: "邮路" }).click();
   await page.waitForTimeout(500);
@@ -274,8 +277,21 @@ async function main() {
   check("expedition map shows six stages", (await page.locator(".exp-map-stage").count()) === 6);
   check("expedition map marks the current stage", (await page.locator(".exp-map-stage.is-active").count()) === 1);
   check("expedition offers a two-way fork", (await page.locator(".exp-option").count()) === 2);
+  check("route options preview the next fork", (await page.locator(".exp-branch").count()) === 2);
   await page.locator(".exp-option").first().click();
   await page.waitForTimeout(450);
+  const projected = await page.evaluate(() => {
+    const exp = window.__moss.state().expedition;
+    return {
+      branch: exp.branch,
+      next: (exp.route[1]?.options || []).map((option) => option.kind)
+    };
+  });
+  check(
+    "choosing a hazard makes the next fork harsher",
+    projected.branch === "rough" && projected.next.length === 2 && projected.next.every((kind) => kind === "hazard"),
+    JSON.stringify(projected)
+  );
   check("expedition battle opens", (await page.locator(".exp-battle").count()) === 1);
   check("battle hand has four cards", (await page.locator(".exp-hand .exp-card").count()) === 4);
   const energyBefore = await page.locator(".exp-energy i.is-lit").count();
