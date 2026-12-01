@@ -4739,13 +4739,13 @@ h3 {
 .exp-map-node {
   display: grid;
   place-items: center;
-  width: 19px;
-  height: 19px;
+  width: 20px;
+  height: 20px;
   border: 1px solid var(--line);
   border-radius: 50%;
   background: var(--paper-2);
   color: var(--muted);
-  font-size: 8.5px;
+  font-size: 9px;
   line-height: 1;
 }
 
@@ -4762,24 +4762,24 @@ h3 {
 }
 
 .exp-map-node.is-future {
-  opacity: 0.55;
+  opacity: 0.68;
 }
 
 .exp-map-node.is-left {
-  opacity: 0.3;
+  opacity: 0.45;
 }
 
 .exp-map-node.is-chosen {
-  border-color: var(--moss);
-  background: var(--moss);
+  border-color: var(--moss-deep);
+  background: var(--moss-deep);
   color: var(--paper);
   opacity: 1;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--moss) 18%, transparent);
 }
 
 .exp-map-stage.is-active .exp-map-node.is-chosen {
-  border-color: var(--moss);
-  background: var(--moss);
+  border-color: var(--moss-deep);
+  background: var(--moss-deep);
   color: var(--paper);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--moss) 22%, transparent);
 }
@@ -4976,21 +4976,6 @@ h3 {
   .exp-damage-float {
     left: 26px;
     top: 20px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .exp-enemy-art,
-  .exp-intent.is-pulsing,
-  .exp-hearts.is-hurt,
-  .exp-damage-float {
-    animation: none;
-  }
-  .exp-card,
-  .exp-card:not(:disabled):hover,
-  .exp-card.is-playing {
-    transition: none;
-    transform: none;
   }
 }
 
@@ -5516,6 +5501,80 @@ h3 {
 
   .expedition-entry {
     align-items: flex-start;
+  }
+}
+
+.exp-choice:hover {
+  border-color: var(--line-strong);
+  background: var(--paper);
+}
+
+.exp-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.exp-secondary:hover {
+  background: var(--paper-2);
+}
+
+.exp-choice:active,
+.exp-primary:active:not(:disabled),
+.exp-secondary:active {
+  filter: brightness(0.98);
+}
+
+@media (max-width: 560px) {
+  .exp-battle {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .exp-enemy,
+  .exp-battle-bar {
+    order: 0;
+  }
+
+  .exp-battle > .exp-primary {
+    order: 1;
+  }
+
+  .exp-hand,
+  .exp-empty {
+    order: 2;
+  }
+
+  .exp-hint,
+  .exp-rules {
+    order: 3;
+  }
+
+  .exp-foot .link-btn {
+    min-height: 32px;
+    padding: 6px 2px;
+  }
+
+  .exp-rules summary {
+    padding: 5px 0;
+  }
+}
+
+.exp-stage:focus,
+.exp-battle:focus {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exp-enemy-art,
+  .exp-intent.is-pulsing,
+  .exp-hearts.is-hurt,
+  .exp-damage-float {
+    animation: none;
+  }
+  .exp-card,
+  .exp-card:not(:disabled):hover,
+  .exp-card.is-playing {
+    transition: none;
+    transform: none;
   }
 }
 

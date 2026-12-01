@@ -4308,6 +4308,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
   }
 
   function expeditionOptionOfKind(kind, stage, usedHazards) {
+    if (kind === "boss") return expeditionBossOption();
     if (kind === "elite") {
       const elite = EXP_ELITES[Math.floor(expeditionRandom() * EXP_ELITES.length)];
       const rate = state.expedition ? state.expedition.rate : 1;
@@ -4553,6 +4554,9 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       showToast("终点的雾绕不过去。", 2400);
       return;
     }
+    const now = performance.now();
+    if (battle.lastPlayAt && now - battle.lastPlayAt < 120) return;
+    battle.lastPlayAt = now;
     battle.hand.splice(index, 1);
     battle.discardPile.push(cardId);
     battle.energy -= 1;
@@ -4600,6 +4604,10 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     const exp = state.expedition;
     const battle = exp && exp.battle;
     if (!battle) return;
+    // A double click or a queued second tap must not burn two rounds.
+    const now = performance.now();
+    if (battle.lastEndAt && now - battle.lastEndAt < 220) return;
+    battle.lastEndAt = now;
     battle.discardPile.push(...battle.hand);
     battle.hand = [];
     const incoming = battle.intentAmount;
@@ -4618,6 +4626,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       const wax = !exp.waxUsed && (hasRelic("wax") || exp.prepShield);
       if (wax) {
         exp.waxUsed = true;
+        exp.prepShield = false;
         exp.letters = 1;
         expeditionLog("蜡封撑住了最后一封信。");
       } else {
@@ -4955,7 +4964,12 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       : [];
 
     const options = exp.options.map((option) => {
-      const travel = exp.supplies > 0 ? "干粮 -1" : "没干粮 · 丢 1 信";
+      const travel =
+        exp.supplies > 0
+          ? "干粮 -1"
+          : option.kind === "camp"
+            ? "没干粮"
+            : "没干粮 · 丢 1 信";
       let note = "";
       if (option.kind === "hazard" || option.kind === "boss" || option.kind === "elite") {
         note = `雾 ${expeditionEnemyHp(option)} 点 · +${formatNumber(option.stamps)} 邮票 · ${travel}${option.kind === "elite" ? " · 挑牌" : ""}`;
@@ -5101,7 +5115,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
               stamps: state.stamps,
               ink: state.ink,
               supplies: exp.supplies,
-              supplyDisabled: state.stamps < 80,
+              supplyDisabled: state.stamps < 80 || exp.supplies >= 9,
               cardDisabled: state.ink < 20
             }
           : null,
@@ -5391,7 +5405,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     const exp = state.expedition;
     if (!exp || !exp.current) return;
     if (choice === "supply") {
-      if (state.stamps < 80) {
+      if (state.stamps < 80 || exp.supplies >= 9) {
         playDenySound();
         return;
       }

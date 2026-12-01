@@ -271,7 +271,7 @@ async function main() {
 
   await room("routes").locator("[data-expedition-open]").click();
   await page.waitForTimeout(300);
-  await page.locator(".exp-secondary").click();
+  await page.locator(".exp-prep .exp-primary").click();
   await page.waitForTimeout(900);
   check("expedition shell opens", (await page.locator(".exp-shell").count()) > 0);
   check("expedition map shows six stages", (await page.locator(".exp-map-stage").count()) === 6);
@@ -293,17 +293,47 @@ async function main() {
   );
   check("expedition battle opens", (await page.locator(".exp-battle").count()) === 1);
   check("battle hand has four cards", (await page.locator(".exp-hand .exp-card").count()) === 4);
+  await page.evaluate(() => {
+    const battle = window.__moss.state().expedition.battle;
+    if (battle) {
+      battle.enemyHp = 30;
+      battle.enemyMax = 30;
+    }
+  });
   const energyBefore = await page.locator(".exp-energy i.is-lit").count();
   const playableCards = page.locator(".exp-hand .exp-card:not(:disabled)").filter({ hasNotText: "绕路" });
   await playableCards.first().click();
   await page.waitForTimeout(350);
   const energyAfter = await page.locator(".exp-energy i.is-lit").count();
   check("playing a card spends lamp oil", energyAfter === energyBefore - 1, `${energyBefore} -> ${energyAfter}`);
+  const cardBox = await page
+    .locator(".exp-hand .exp-card:not(:disabled)")
+    .filter({ hasNotText: "绕路" })
+    .first()
+    .boundingBox();
+  const energyNow = await page.evaluate(() => window.__moss.state().expedition.battle.energy);
+  await page.mouse.click(cardBox.x + cardBox.width / 2, cardBox.y + cardBox.height / 2);
+  await page.waitForTimeout(150);
+  await page.mouse.click(cardBox.x + cardBox.width / 2, cardBox.y + cardBox.height / 2);
+  await page.waitForTimeout(420);
+  const energyNext = await page.evaluate(() => window.__moss.state().expedition.battle?.energy);
+  check("double-clicking a card plays only one", energyNext === energyNow - 1, `${energyNow} -> ${energyNext}`);
   const turnBefore = await page.locator(".exp-turn").innerText();
   await page.locator(".exp-primary", { hasText: "结束回合" }).click();
   await page.waitForTimeout(400);
   const turnAfter = await page.locator(".exp-turn").innerText();
   check("ending the turn starts a new round", turnBefore !== turnAfter, `${turnBefore} -> ${turnAfter}`);
+  const turnNow = await page.evaluate(() => window.__moss.state().expedition.battle.turn);
+  await page.evaluate(() => {
+    const button = [...document.querySelectorAll(".exp-primary")].find((el) => el.textContent.includes("结束回合"));
+    if (button) {
+      button.click();
+      button.click();
+    }
+  });
+  await page.waitForTimeout(500);
+  const turnNext = await page.evaluate(() => window.__moss.state().expedition.battle?.turn);
+  check("double-clicking end turn advances one round", turnNext === turnNow + 1, `${turnNow} -> ${turnNext}`);
   await page.evaluate(() => {
     const exp = window.__moss.state().expedition;
     exp.stage = 2;
@@ -326,6 +356,23 @@ async function main() {
     Object.keys(window.__moss.state().expedition.upgrades || {}).length
   );
   check("camp upgrade sticks to the run", upgraded === 1, `${upgraded}`);
+  await page.evaluate(() => {
+    const exp = window.__moss.state().expedition;
+    exp.stage = 4;
+    exp.supplies = 9;
+    exp.current = { kind: "trade", tag: "trade", title: "湖边集市", desc: "" };
+    exp.battle = null;
+    exp.options = [];
+    exp.cardChoice = null;
+  });
+  await page.locator(".exp-shell .link-btn").filter({ hasText: "收起" }).first().click();
+  await page.waitForTimeout(350);
+  await page.locator("[data-expedition-open]").click();
+  await page.waitForTimeout(500);
+  check(
+    "market food is disabled at full supplies",
+    await page.locator(".exp-choice", { hasText: "80 邮票" }).isDisabled()
+  );
   await page.locator(".exp-shell .link-btn").filter({ hasText: "收起" }).first().click();
   await page.waitForTimeout(400);
   check("expedition back returns to routes", (await page.locator("[data-dispatch-root]").count()) > 0);

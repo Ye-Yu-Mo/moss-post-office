@@ -1,12 +1,18 @@
 <template>
   <div v-if="snapshot" class="exp-shell">
+    <p class="sr-only" aria-live="polite">{{ liveText }}</p>
     <div class="exp-head">
-      <span class="exp-stat"><small>信件</small><b class="exp-hearts">{{ snapshot.hearts }}</b></span>
+      <span class="exp-stat"><small>信件</small><b class="exp-hearts" :aria-label="`信件 ${snapshot.letters}`">{{ snapshot.hearts }}</b></span>
       <span class="exp-stat"><small>干粮</small><b>{{ snapshot.supplies }}</b></span>
       <span class="exp-stat"><small>背囊</small><b>{{ snapshot.deckCount }} 张</b></span>
       <span class="exp-stat exp-loot"><small>路上的邮袋</small><b>+{{ snapshot.lootStamps }} 邮票 · +{{ snapshot.lootInk }} 墨点</b></span>
     </div>
-    <div v-if="snapshot.route.length" class="exp-map" role="img" :aria-label="`远行路线，第 ${snapshot.stage} 段，共 6 段`">
+    <div
+      v-if="snapshot.route.length"
+      class="exp-map"
+      role="img"
+      :aria-label="`远行路线，第 ${snapshot.stage} 段，共 6 段。${snapshot.options.length ? `本段可选：${snapshot.options.map((option) => option.title).join('、')}` : '已进入遭遇'}`"
+    >
       <div
         v-for="stage in snapshot.route"
         :key="stage.stage"
@@ -36,7 +42,7 @@
       >{{ pip.stage }}</span>
     </div>
 
-    <div class="exp-stage">
+    <div class="exp-stage" ref="stageRef" tabindex="-1">
       <template v-if="snapshot.result">
         <div class="exp-result" :class="snapshot.result.success ? 'is-win' : 'is-lose'">
           <span class="exp-tag">{{ snapshot.result.tag }}</span>
@@ -87,7 +93,7 @@
               <img v-if="card.image" class="exp-card-art" :src="card.image" alt="" loading="lazy" decoding="async">
               <span class="exp-card-name">{{ card.name }}</span>
               <small>{{ card.desc }}</small>
-              <b>{{ card.upgrade ? "+1" : card.power ? `-${card.power}` : "辅" }}</b>
+              <b aria-hidden="true">{{ card.upgrade ? "+1" : card.power ? `-${card.power}` : "辅" }}</b>
             </button>
           </div>
           <p class="exp-hint">{{ snapshot.cardChoice.hint }}</p>
@@ -176,7 +182,7 @@
       </template>
 
       <template v-else-if="snapshot.battle">
-        <div class="exp-encounter exp-battle">
+        <div class="exp-encounter exp-battle" ref="battleRef" tabindex="-1">
           <div class="exp-enemy">
             <span
               class="exp-enemy-art"
@@ -224,11 +230,11 @@
               <img v-if="card.image" class="exp-card-art" :src="card.image" alt="" loading="lazy" decoding="async">
               <span class="exp-card-name">{{ card.name }}<i v-if="card.upgraded" class="exp-plus" aria-hidden="true">+</i></span>
               <small>{{ card.desc }}</small>
-              <b>{{ card.damage ? `-${card.damage}` : "辅" }}</b>
+              <b aria-hidden="true">{{ card.damage ? `-${card.damage}` : "辅" }}</b>
             </button>
           </div>
           <p v-else class="exp-empty">背囊空了。点「结束回合」硬撑过去。</p>
-          <button class="exp-primary" type="button" :disabled="playingIndex >= 0" @click="handlers.onEndTurn">结束回合</button>
+          <button class="exp-primary" type="button" :disabled="playingIndex >= 0 || playLock || ending" @click="endTurn">结束回合</button>
           <p class="exp-hint">{{ snapshot.battle.tip || "点牌出招，把雾打散就能前进。" }}</p>
           <details class="exp-rules">
             <summary>怎么打</summary>
@@ -260,7 +266,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { expeditionStore } from "./expeditionStore.js";
 
 const props = defineProps({
@@ -283,12 +289,60 @@ const enemyArt = computed(() => {
   return ENEMY_ART[exp.current.rawTag] || "/assets/enemy-fog.webp";
 });
 
+const stageRef = ref(null);
+const battleRef = ref(null);
+const liveText = ref("");
+const screenKey = computed(() => {
+  const s = snapshot.value;
+  if (!s) return "";
+  if (s.result) return `result-${s.result.success ? "win" : "lose"}-${s.result.picked}`;
+  if (s.cardChoice) return `choice-${s.cardChoice.title}`;
+  if (s.battle) return `battle-${s.stage}`;
+  if (s.current) return `node-${s.stage}-${s.current.kind}-${s.current.title}`;
+  return `route-${s.stage}`;
+});
+
+function focusMain() {
+  const stage = stageRef.value;
+  if (!stage) return;
+  const target = stage.querySelector("button:not(:disabled)") || stage;
+  target.focus({ preventScroll: true });
+}
+
+watch(screenKey, async () => {
+  await nextTick();
+  focusMain();
+});
+
+watch(
+  () => [
+    snapshot.value?.battle?.enemyHp,
+    snapshot.value?.letters,
+    snapshot.value?.battle?.turn,
+    snapshot.value?.battle?.energy,
+    snapshot.value?.result?.picked
+  ],
+  () => {
+    const s = snapshot.value;
+    if (!s) return;
+    if (s.result) {
+      liveText.value = s.result.picked
+        ? `这一趟结束：${s.result.title}。`
+        : `${s.result.title}。先选一样带回邮局。`;
+    } else if (s.battle) {
+      liveText.value = `雾还剩 ${s.battle.enemyHp} 点，信件 ${s.letters}，第 ${s.battle.turn} 回合，灯油 ${s.battle.energy}。`;
+    }
+  }
+);
+
 const lastDamage = ref(0);
 const hitPulse = ref(0);
 const damageFlash = ref(false);
 const heartShake = ref(false);
 const intentPulse = ref(false);
 const playingIndex = ref(-1);
+const playLock = ref(false);
+const ending = ref(false);
 const timers = [];
 
 function pulse(flag, ms) {
@@ -325,13 +379,30 @@ watch(
 );
 
 function playCard(index) {
-  if (playingIndex.value >= 0) return;
+  if (playingIndex.value >= 0 || playLock.value || ending.value) return;
   playingIndex.value = index;
-  // Let the card lift before the state update removes it from the hand.
+  playLock.value = true;
+  // Let the card lift before the state update removes it from the hand, and
+  // keep the next card from sliding under a double click.
   timers.push(window.setTimeout(() => {
     playingIndex.value = -1;
     props.handlers.onPlayCard(index);
+    nextTick(() => {
+      if (battleRef.value) battleRef.value.focus({ preventScroll: true });
+    });
   }, 110));
+  timers.push(window.setTimeout(() => {
+    playLock.value = false;
+  }, 260));
+}
+
+function endTurn() {
+  if (ending.value || playingIndex.value >= 0 || playLock.value) return;
+  ending.value = true;
+  props.handlers.onEndTurn();
+  timers.push(window.setTimeout(() => {
+    ending.value = false;
+  }, 260));
 }
 
 onBeforeUnmount(() => {

@@ -22,7 +22,7 @@
       <button class="exp-primary" type="button" @click.stop="$emit('start')">
         {{ snapshot.count ? `带着 ${snapshot.count} 样出发` : "轻装出发" }}
       </button>
-      <button class="exp-secondary" type="button" @click.stop="$emit('skip')">空手出发</button>
+      <button v-if="snapshot.count" class="exp-secondary" type="button" @click.stop="$emit('skip')">空手出发</button>
     </div>
   </div>
 </template>
