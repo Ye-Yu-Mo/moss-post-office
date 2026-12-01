@@ -289,6 +289,28 @@ async function main() {
   await page.waitForTimeout(400);
   const turnAfter = await page.locator(".exp-turn").innerText();
   check("ending the turn starts a new round", turnBefore !== turnAfter, `${turnBefore} -> ${turnAfter}`);
+  await page.evaluate(() => {
+    const exp = window.__moss.state().expedition;
+    exp.stage = 2;
+    exp.current = { kind: "camp", tag: "camp", title: "路边营地", desc: "" };
+    exp.battle = null;
+    exp.options = [];
+    exp.cardChoice = null;
+  });
+  await page.locator(".exp-shell .link-btn").filter({ hasText: "收起" }).first().click();
+  await page.waitForTimeout(350);
+  await page.locator("[data-expedition-open]").click();
+  await page.waitForTimeout(500);
+  check("camp offers a card upgrade", (await page.locator(".exp-choice", { hasText: "改良一张牌" }).count()) === 1);
+  await page.locator(".exp-choice", { hasText: "改良一张牌" }).click();
+  await page.waitForTimeout(350);
+  check("upgrade pick shows cards", (await page.locator(".exp-card-choice .exp-card").count()) >= 1);
+  await page.locator(".exp-card-choice .exp-card").first().click();
+  await page.waitForTimeout(350);
+  const upgraded = await page.evaluate(() =>
+    Object.keys(window.__moss.state().expedition.upgrades || {}).length
+  );
+  check("camp upgrade sticks to the run", upgraded === 1, `${upgraded}`);
   await page.locator(".exp-shell .link-btn").filter({ hasText: "收起" }).first().click();
   await page.waitForTimeout(400);
   check("expedition back returns to routes", (await page.locator("[data-dispatch-root]").count()) > 0);

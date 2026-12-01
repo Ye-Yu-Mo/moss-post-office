@@ -4240,6 +4240,14 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
               title: typeof step.title === "string" ? step.title.slice(0, 40) : ""
             }))
         : [],
+      upgrades: raw.upgrades && typeof raw.upgrades === "object"
+        ? Object.fromEntries(
+            Object.entries(raw.upgrades)
+              .filter(([id, value]) => EXP_CARDS[id] && value)
+              .slice(0, 30)
+              .map(([id]) => [id, true])
+          )
+        : {},
       current: raw.current && typeof raw.current === "object" ? raw.current : null,
       battle: raw.battle && typeof raw.battle === "object"
         ? {
@@ -4261,7 +4269,9 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       needBonus: raw.needBonus === -1 ? -1 : 0,
       cardChoice: raw.cardChoice && Array.isArray(raw.cardChoice.options) && cards(raw.cardChoice.options).length
         ? {
-            source: raw.cardChoice.source === "trade" || raw.cardChoice.source === "elite" ? raw.cardChoice.source : "camp",
+            source: ["trade", "elite", "upgrade"].includes(raw.cardChoice.source)
+              ? raw.cardChoice.source
+              : "camp",
             options: cards(raw.cardChoice.options).slice(0, 3)
           }
         : null,
@@ -4391,6 +4401,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       options: [],
       route: [],
       path: [],
+      upgrades: {},
       current: null,
       battle: null,
       result: null,
@@ -4621,7 +4632,11 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     if (option.kind === "boss") return 14 + Math.min(2, stage);
     if (option.kind === "elite") return 10 + Math.min(5, stage);
     // A first-ever run opens with a four-point hazard: one good hand clears it.
-    if (state && state.expeditionWins === 0) return 4;
+    const firstRun =
+      state &&
+      state.expeditionWins === 0 &&
+      (!state.expedition || (state.expedition.delivered || 0) === 0);
+    if (firstRun) return 4;
     return 6 + Math.min(4, stage);
   }
 
@@ -4641,10 +4656,17 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     const base = card.power > 0 ? card.power + 1 : 0;
     let damage = base + growth + (match ? 2 + (hasRelic("watch") ? 1 : 0) : 0);
     let block = 0;
-    const heal = card.heal || 0;
-    const supply = card.supplyGain || 0;
+    let heal = card.heal || 0;
+    let supply = card.supplyGain || 0;
     if (card.shield) block += card.power > 0 ? 1 : 2;
     if (heal > 0 && card.power === 0) damage = 0;
+    const upgraded = state.expedition && state.expedition.upgrades && state.expedition.upgrades[cardId];
+    if (upgraded && !card.skip) {
+      if (supply > 0 && card.power === 0) supply += 1;
+      else if (heal > 0 && card.power === 0) heal += 1;
+      else if (block > 0 && card.power === 0) block += 1;
+      else damage += 1;
+    }
     return { damage: Math.max(0, damage), block, heal, supply, flee: Boolean(card.skip) };
   }
 
@@ -4728,6 +4750,16 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     const shuffled = expeditionShuffle(pool);
     shuffled.sort((left, right) => (counts[left] || 0) - (counts[right] || 0));
     return shuffled.slice(0, count);
+  }
+
+  function expeditionUpgradeOptions(count = 3) {
+    const exp = state.expedition;
+    if (!exp) return [];
+    const upgraded = exp.upgrades || {};
+    const unique = [...new Set(exp.deck)].filter(
+      (id) => EXP_CARDS[id] && !EXP_CARDS[id].skip && !upgraded[id]
+    );
+    return expeditionShuffle(unique).slice(0, count);
   }
 
   function expeditionRewardChoices(success) {
@@ -4836,6 +4868,7 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
             desc: parts.join(" · ") || card.desc,
             power: effect.damage,
             damage: effect.damage,
+            upgraded: Boolean(exp.upgrades && exp.upgrades[cardId]),
             match: Boolean(current && card.tag !== "any" && card.tag === current.tag),
             disabled:
               battle.energy < 1 ||
@@ -4919,19 +4952,30 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     if (exp.cardChoice) {
       const trade = exp.cardChoice.source === "trade";
       const elite = exp.cardChoice.source === "elite";
+      const upgrade = exp.cardChoice.source === "upgrade";
       cardChoice = {
-        tag: elite ? "精英" : trade ? "集市" : "营地",
-        title: elite ? "旧哨站的战利品" : trade ? "货郎摊开三张牌" : "挑一张带走的牌",
-        desc: elite
-          ? "旧哨站里翻出三张还能用的牌。你只能带走一张。"
-          : trade
-            ? "“只换不卖。选一张，付 20 墨点。”"
-            : "火还亮着，你可以从邮袋里挑一张牌塞进背囊。",
-        hint: trade
-          ? `选好后付 20 墨点；现有 ${formatNumber(state.ink)} 墨点。`
+        tag: upgrade ? "改良" : elite ? "精英" : trade ? "集市" : "营地",
+        title: upgrade
+          ? "改良一张牌"
           : elite
-            ? "胜者先挑，牌会留在这一趟的背囊里。"
-            : "免费带走一张，牌会留在这一趟的背囊里。",
+            ? "旧哨站的战利品"
+            : trade
+              ? "货郎摊开三张牌"
+              : "挑一张带走的牌",
+        desc: upgrade
+          ? "选一种牌，这一趟所有同名牌效果 +1。"
+          : elite
+            ? "旧哨站里翻出三张还能用的牌。你只能带走一张。"
+            : trade
+              ? "“只换不卖。选一张，付 20 墨点。”"
+              : "火还亮着，你可以从邮袋里挑一张牌塞进背囊。",
+        hint: upgrade
+          ? "每种牌只能改良一次，改良会保留到本趟结束。"
+          : trade
+            ? `选好后付 20 墨点；现有 ${formatNumber(state.ink)} 墨点。`
+            : elite
+              ? "胜者先挑，牌会留在这一趟的背囊里。"
+              : "免费带走一张，牌会留在这一趟的背囊里。",
         cards: exp.cardChoice.options.map((cardId) => {
           const card = EXP_CARDS[cardId];
           return {
@@ -4939,7 +4983,8 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
             image: EXP_CARD_ART[cardId] || "",
             name: card.name,
             desc: card.desc,
-            power: card.power > 0 ? card.power + 1 : 0
+            power: card.power > 0 ? card.power + 1 : 0,
+            upgrade
           };
         })
       };
@@ -5003,7 +5048,8 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
               maxLetters: expeditionMaxLetters(),
               supplies: exp.supplies,
               healDisabled: exp.letters >= expeditionMaxLetters(),
-              supplyDisabled: exp.supplies >= 9
+              supplyDisabled: exp.supplies >= 9,
+              upgradeDisabled: expeditionUpgradeOptions(1).length === 0
             }
           : null,
       trade:
@@ -5280,6 +5326,16 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
       saveGame();
       renderExpedition();
       return;
+    } else if (choice === "upgrade") {
+      const options = expeditionUpgradeOptions();
+      if (!options.length) {
+        playDenySound();
+        return;
+      }
+      exp.cardChoice = { source: "upgrade", options };
+      saveGame();
+      renderExpedition();
+      return;
     }
     advanceExpedition();
   }
@@ -5316,6 +5372,16 @@ import { setRoomNavSnapshot } from "./ui/roomNavStore.js";
     if (!choice) return;
     const cardId = choice.options[index];
     if (!cardId || !EXP_CARDS[cardId]) return;
+    if (choice.source === "upgrade") {
+      exp.upgrades = exp.upgrades && typeof exp.upgrades === "object" ? exp.upgrades : {};
+      if (exp.upgrades[cardId]) return;
+      exp.upgrades[cardId] = true;
+      exp.cardChoice = null;
+      expeditionLog(`你把「${EXP_CARDS[cardId].name}」改良了，这一趟同名牌效果 +1。`);
+      if (state.sound) playTone(659.25, { duration: 0.1, volume: 0.012, type: "triangle" });
+      advanceExpedition();
+      return;
+    }
     if (choice.source === "trade" && !spendInk(20)) {
       playDenySound();
       showToast("墨点不够，先挑别的路吧。", 2600);

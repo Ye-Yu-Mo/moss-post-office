@@ -87,7 +87,7 @@
               <img v-if="card.image" class="exp-card-art" :src="card.image" alt="" loading="lazy" decoding="async">
               <span class="exp-card-name">{{ card.name }}</span>
               <small>{{ card.desc }}</small>
-              <b>{{ card.power ? `-${card.power}` : "辅" }}</b>
+              <b>{{ card.upgrade ? "+1" : card.power ? `-${card.power}` : "辅" }}</b>
             </button>
           </div>
           <p class="exp-hint">{{ snapshot.cardChoice.hint }}</p>
@@ -126,6 +126,10 @@
             </button>
             <button class="exp-choice" type="button" @click="handlers.onCamp('card')">
               <b>往背囊里塞 1 张牌</b><span>从三张里挑一张</span>
+            </button>
+            <button class="exp-choice" type="button" :disabled="snapshot.camp.upgradeDisabled" @click="handlers.onCamp('upgrade')">
+              <b>改良一张牌</b>
+              <span>{{ snapshot.camp.upgradeDisabled ? "没有可改良的牌" : "这一趟同名牌效果 +1" }}</span>
             </button>
           </div>
         </div>
@@ -218,7 +222,7 @@
               @click="playCard(card.index)"
             >
               <img v-if="card.image" class="exp-card-art" :src="card.image" alt="" loading="lazy" decoding="async">
-              <span class="exp-card-name">{{ card.name }}</span>
+              <span class="exp-card-name">{{ card.name }}<i v-if="card.upgraded" class="exp-plus" aria-hidden="true">+</i></span>
               <small>{{ card.desc }}</small>
               <b>{{ card.damage ? `-${card.damage}` : "辅" }}</b>
             </button>
